@@ -194,18 +194,22 @@ pub(crate) fn open_on(model: &Path, chip: bool) -> Result<Option<Opened>, String
     };
     if let Some(acc) = accelerator().filter(|a| chip && &a.library == library) {
         let (provider, device) = match &acc.provider {
-            Provider::OpenVino { device, cache_dir } => (
-                ort::ep::OpenVINO::default()
-                    .with_device_type(device)
-                    .with_cache_dir(cache_dir.display())
-                    .build()
-                    .error_on_failure(),
-                match device.get(..3) {
-                    Some("GPU") => "GPU Intel",
-                    Some("NPU") => "NPU Intel",
-                    _ => "CPU (OpenVINO)",
-                },
-            ),
+            Provider::OpenVino { device, cache_dir } => {
+                #[cfg(windows)]
+                preload_openvino(library);
+                (
+                    ort::ep::OpenVINO::default()
+                        .with_device_type(device)
+                        .with_cache_dir(cache_dir.display())
+                        .build()
+                        .error_on_failure(),
+                    match device.get(..3) {
+                        Some("GPU") => "GPU Intel",
+                        Some("NPU") => "NPU Intel",
+                        _ => "CPU (OpenVINO)",
+                    },
+                )
+            }
             Provider::Cuda => {
                 preload_cuda(library);
                 (
@@ -246,6 +250,32 @@ pub(crate) fn open_on(model: &Path, chip: bool) -> Result<Option<Opened>, String
         threads,
         device: "CPU",
     }))
+}
+
+/// Loads OpenVINO's Windows DLLs downloaded next to `onnxruntime.dll`
+/// (`crate::openvino`), once, in dependency order so that
+/// `onnxruntime_providers_openvino.dll` finds them without modifying `PATH`.
+#[cfg(windows)]
+fn preload_openvino(library: &Path) {
+    static DONE: OnceLock<()> = OnceLock::new();
+    DONE.get_or_init(|| {
+        let Some(dir) = library.parent() else {
+            return;
+        };
+        const DLLS: &[&str] = &[
+            "tbb12.dll",
+            "tbbmalloc.dll",
+            "tbbbind_2_5.dll",
+            "openvino.dll",
+            "openvino_onnx_frontend.dll",
+            "openvino_ir_frontend.dll",
+        ];
+        for name in DLLS {
+            if let Err(e) = ort::util::preload_dylib(dir.join(name)) {
+                tracing::warn!(library = name, error = %e, "cannot preload an OpenVINO library");
+            }
+        }
+    });
 }
 
 /// Loads NVIDIA's libraries downloaded next to the CUDA build of the
