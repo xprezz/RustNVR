@@ -1,0 +1,112 @@
+# Builds the Windows release packages from a compiled tree:
+#
+#   cargo build --release -p rustnvr-app
+#   cd web; npm ci; npm run build; cd ..
+#   powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Version 2026.12.01
+#
+# Produces in OutDir (default: dist):
+#   - rustnvr-<Version>-windows-x86_64.zip (+ .sha256)
+#   - rustnvr-<Version>-windows-x86_64-setup.exe (+ .sha256)  [when Inno Setup ISCC.exe is available]
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$Version,
+    [string]$OutDir = "dist",
+    [string]$Bin = "target\release\rustnvr.exe",
+    [switch]$SkipInstaller
+)
+
+$ErrorActionPreference = "Stop"
+
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+Push-Location $RepoRoot
+try {
+    if (-not (Test-Path -LiteralPath $Bin -PathType Leaf)) {
+        throw "rustnvr.exe not found at '$Bin' (run: cargo build --release -p rustnvr-app)"
+    }
+    if (-not (Test-Path -LiteralPath "web\dist\index.html" -PathType Leaf)) {
+        throw "web\dist\index.html not found (run: cd web; npm ci; npm run build)"
+    }
+
+    $Name = "rustnvr-$Version-windows-x86_64"
+    $OutPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $RepoRoot $OutDir }
+    New-Item -ItemType Directory -Force -Path $OutPath | Out-Null
+
+    $StageRoot = Join-Path ([System.IO.Path]::GetTempPath()) "rustnvr-pkg-$PID-$([System.Guid]::NewGuid().ToString('N').Substring(0, 8))"
+    $StageDir = Join-Path $StageRoot $Name
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "web\dist") | Out-Null
+
+        Copy-Item -LiteralPath $Bin -Destination (Join-Path $StageDir "rustnvr.exe")
+        Copy-Item -LiteralPath "packaging\windows\Start-RustNVR.cmd" -Destination (Join-Path $StageDir "Start-RustNVR.cmd")
+        Copy-Item -LiteralPath "config.example.toml" -Destination (Join-Path $StageDir "config.example.toml")
+        Copy-Item -LiteralPath "LICENSE" -Destination (Join-Path $StageDir "LICENSE")
+        Copy-Item -LiteralPath "licenses\LICENSE-MIT" -Destination (Join-Path $StageDir "LICENSE-MIT")
+        Copy-Item -LiteralPath "licenses\LICENSE-APACHE" -Destination (Join-Path $StageDir "LICENSE-APACHE")
+        Copy-Item -LiteralPath "LICENSE-libopus" -Destination (Join-Path $StageDir "LICENSE-libopus")
+        Copy-Item -Path "web\dist\*" -Destination (Join-Path $StageDir "web\dist") -Recurse -Force
+
+        function Write-Sha256([string]$FilePath) {
+            $hash = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $fileName = [System.IO.Path]::GetFileName($FilePath)
+            $line = "$hash  $fileName`n"
+            [System.IO.File]::WriteAllText("$FilePath.sha256", $line, (New-Object System.Text.UTF8Encoding($false)))
+        }
+
+        $ZipPath = Join-Path $OutPath "$Name.zip"
+        if (Test-Path -LiteralPath $ZipPath) {
+            Remove-Item -LiteralPath $ZipPath -Force
+        }
+        Compress-Archive -Path $StageDir -DestinationPath $ZipPath -CompressionLevel Optimal
+        Write-Sha256 $ZipPath
+        Write-Output $ZipPath
+
+        if (-not $SkipInstaller) {
+            $iscc = $null
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) {
+                $iscc = $cmd.Source
+            } else {
+                foreach ($candidate in @(
+                    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+                    "C:\Program Files\Inno Setup 6\ISCC.exe"
+                )) {
+                    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                        $iscc = $candidate
+                        break
+                    }
+                }
+            }
+            if (-not $iscc) {
+                throw "Inno Setup compiler (ISCC.exe) not found. Install Inno Setup 6 or pass -SkipInstaller."
+            }
+
+            # Inno Setup VersionInfoVersion requires numeric X.Y.Z.W.
+            $numericVersion = "0.0.0.0"
+            if ($Version -match '^(\d+)\.(\d+)\.(\d+)') {
+                $numericVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+            }
+
+            $SetupBase = "$Name-setup"
+            & $iscc `
+                "/DMyAppVersion=$Version" `
+                "/DMyAppNumericVersion=$numericVersion" `
+                "/DStageDir=$StageDir" `
+                "/DOutDir=$OutPath" `
+                "/DOutBaseFilename=$SetupBase" `
+                "packaging\windows\rustnvr.iss"
+            if ($LASTEXITCODE -ne 0) {
+                throw "ISCC.exe failed with exit code $LASTEXITCODE"
+            }
+
+            $SetupPath = Join-Path $OutPath "$SetupBase.exe"
+            Write-Sha256 $SetupPath
+            Write-Output $SetupPath
+        }
+    } finally {
+        if (Test-Path -LiteralPath $StageRoot) {
+            Remove-Item -LiteralPath $StageRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+} finally {
+    Pop-Location
+}
