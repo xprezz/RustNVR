@@ -107,10 +107,10 @@ sudo bash install.sh
 
 Download the x86-64 package from **[Releases](../../releases/latest)**:
 
-- **Installer** (`rustnvr-*-windows-x86_64-setup.exe`): installs RustNVR with Start Menu shortcuts and an uninstaller. Launching **RustNVR** creates a starter configuration and recordings folder in `%LOCALAPPDATA%\RustNVR` and serves the interface on `http://127.0.0.1:8080/`.
+- **Installer** (`rustnvr-*-windows-x86_64-setup.exe`): installs RustNVR with Start Menu shortcuts, an uninstaller, and an optional **Bundled FFmpeg** component (selected by default). Launching **RustNVR** creates a starter configuration and recordings folder in `%LOCALAPPDATA%\RustNVR` and serves the interface on `http://127.0.0.1:8080/`.
 - **Portable archive** (`rustnvr-*-windows-x86_64.zip`): extract anywhere and run `Start-RustNVR.cmd` (or `rustnvr.exe run -c config.toml`).
 
-For motion detection, snapshots, and H.264 live transcoding, install [FFmpeg](https://ffmpeg.org/) so `ffmpeg.exe` is on `PATH` (for example `winget install Gyan.FFmpeg`).
+Motion detection, snapshots, and H.264 live transcoding require FFmpeg. If you use the portable archive or uncheck **Bundled FFmpeg** in the installer, install [FFmpeg](https://ffmpeg.org/) so `ffmpeg.exe` is on `PATH` (for example `winget install Gyan.FFmpeg`).
 
 Then open `https://<server>:8080/` (or `http://127.0.0.1:8080/` on Windows), account `admin`. The interface is in English and French.
 

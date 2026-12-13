@@ -5,13 +5,14 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Version 2026.12.01
 #
 # Produces in OutDir (default: dist):
-#   - rustnvr-<Version>-windows-x86_64.zip (+ .sha256)
-#   - rustnvr-<Version>-windows-x86_64-setup.exe (+ .sha256)  [when Inno Setup ISCC.exe is available]
+#   - rustnvr-<Version>-windows-x86_64.zip (+ .sha256)  [portable, without FFmpeg]
+#   - rustnvr-<Version>-windows-x86_64-setup.exe (+ .sha256)  [when Inno Setup ISCC.exe is available; includes optional bundled FFmpeg]
 param(
     [Parameter(Mandatory = $true)]
     [string]$Version,
     [string]$OutDir = "dist",
     [string]$Bin = "target\release\rustnvr.exe",
+    [string]$FfmpegDir = "",
     [switch]$SkipInstaller
 )
 
@@ -68,7 +69,8 @@ try {
             } else {
                 foreach ($candidate in @(
                     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-                    "C:\Program Files\Inno Setup 6\ISCC.exe"
+                    "C:\Program Files\Inno Setup 6\ISCC.exe",
+                    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
                 )) {
                     if (Test-Path -LiteralPath $candidate -PathType Leaf) {
                         $iscc = $candidate
@@ -78,6 +80,19 @@ try {
             }
             if (-not $iscc) {
                 throw "Inno Setup compiler (ISCC.exe) not found. Install Inno Setup 6 or pass -SkipInstaller."
+            }
+
+            $FfmpegStageDir = $null
+            if ($FfmpegDir) {
+                $FfmpegStageDir = (Resolve-Path -LiteralPath $FfmpegDir).Path
+            } else {
+                $FfmpegStageDir = Join-Path $StageRoot "ffmpeg"
+                & (Join-Path $PSScriptRoot "fetch-ffmpeg-windows.ps1") -OutDir $FfmpegStageDir
+            }
+            foreach ($req in @("ffmpeg.exe", "ffprobe.exe", "LICENSE")) {
+                if (-not (Test-Path -LiteralPath (Join-Path $FfmpegStageDir $req) -PathType Leaf)) {
+                    throw "Required FFmpeg file '$req' not found in '$FfmpegStageDir'"
+                }
             }
 
             # Inno Setup VersionInfoVersion requires numeric X.Y.Z.W.
@@ -91,6 +106,7 @@ try {
                 "/DMyAppVersion=$Version" `
                 "/DMyAppNumericVersion=$numericVersion" `
                 "/DStageDir=$StageDir" `
+                "/DFfmpegDir=$FfmpegStageDir" `
                 "/DOutDir=$OutPath" `
                 "/DOutBaseFilename=$SetupBase" `
                 "packaging\windows\rustnvr.iss"

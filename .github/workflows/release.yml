@@ -218,7 +218,9 @@ jobs:
             $raw = (& target\release\rustnvr.exe --version).Split(' ')[1]
             $version = "$raw-test"
           }
-          powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -Version $version -OutDir dist
+          powershell -ExecutionPolicy Bypass -File scripts\fetch-ffmpeg-windows.ps1 -OutDir ffmpeg-stage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -Version $version -OutDir dist -FfmpegDir ffmpeg-stage
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Get-ChildItem dist
@@ -285,19 +287,34 @@ jobs:
             if (-not $proc.HasExited) { $proc.Kill() }
           }
 
-          # 2. Installer: silent per-user install, verify files and binary, silent uninstall.
+          # 2. Installer: silent per-user install (default includes bundled FFmpeg), verify files and binaries, silent uninstall.
           $installDir = Join-Path $work "installed"
           $inst = Start-Process -FilePath "dist\$base-setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=$installDir" -Wait -PassThru
           if ($inst.ExitCode -ne 0) { throw "Installer failed with exit code $($inst.ExitCode)" }
-          foreach ($rel in @("rustnvr.exe", "Start-RustNVR.cmd", "config.example.toml", "web\dist\index.html", "unins000.exe")) {
+          foreach ($rel in @("rustnvr.exe", "Start-RustNVR.cmd", "config.example.toml", "web\dist\index.html", "ffmpeg\ffmpeg.exe", "ffmpeg\ffprobe.exe", "ffmpeg\LICENSE", "unins000.exe")) {
             if (-not (Test-Path -LiteralPath (Join-Path $installDir $rel))) {
               throw "Missing installed file: $rel"
             }
           }
           & (Join-Path $installDir "rustnvr.exe") --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $installDir "ffmpeg\ffmpeg.exe") -version | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $uninst = Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($uninst.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($uninst.ExitCode)" }
+
+          # 3. Installer without optional bundled FFmpeg component.
+          $installNoFfmpeg = Join-Path $work "installed-no-ffmpeg"
+          $inst2 = Start-Process -FilePath "dist\$base-setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/COMPONENTS=core", "/DIR=$installNoFfmpeg" -Wait -PassThru
+          if ($inst2.ExitCode -ne 0) { throw "Installer (core only) failed with exit code $($inst2.ExitCode)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $installNoFfmpeg "rustnvr.exe"))) {
+            throw "Missing rustnvr.exe in core-only install"
+          }
+          if (Test-Path -LiteralPath (Join-Path $installNoFfmpeg "ffmpeg\ffmpeg.exe")) {
+            throw "Unexpected ffmpeg.exe in core-only install"
+          }
+          $uninst2 = Start-Process -FilePath (Join-Path $installNoFfmpeg "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($uninst2.ExitCode -ne 0) { throw "Uninstaller (core only) failed with exit code $($uninst2.ExitCode)" }
       - name: Attach to the release
         if: github.event_name == 'release'
         env:

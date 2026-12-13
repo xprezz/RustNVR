@@ -4,6 +4,8 @@ setlocal
 set "APP_DIR=%~dp0"
 if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
 
+if exist "%APP_DIR%\ffmpeg\ffmpeg.exe" set "PATH=%APP_DIR%\ffmpeg;%PATH%"
+
 set "DATA_DIR=%LOCALAPPDATA%\RustNVR"
 set "CONFIG_FILE=%DATA_DIR%\config.toml"
 set "RECORDINGS_DIR=%DATA_DIR%\recordings"
