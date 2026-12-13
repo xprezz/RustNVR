@@ -103,7 +103,16 @@ curl -fsSLO https://raw.githubusercontent.com/Guiyomee/RustNVR/main/packaging/in
 sudo bash install.sh
 ```
 
-Puis `https://<serveur>:8080/`, compte `admin`. L'interface est en français et en anglais.
+### 🪟 Windows
+
+Téléchargez le paquet x86-64 depuis **[Releases](../../releases/latest)** :
+
+- **Installateur** (`rustnvr-*-windows-x86_64-setup.exe`) : installe RustNVR avec les raccourcis du menu Démarrer et un désinstalleur. Le lancement de **RustNVR** crée une configuration initiale et le dossier d'enregistrements dans `%LOCALAPPDATA%\RustNVR` et ouvre l'interface sur `http://127.0.0.1:8080/`.
+- **Archive portable** (`rustnvr-*-windows-x86_64.zip`) : extrayez où vous voulez et lancez `Start-RustNVR.cmd` (ou `rustnvr.exe run -c config.toml`).
+
+Pour la détection de mouvement, les vignettes et la conversion H.264 en direct, installez [FFmpeg](https://ffmpeg.org/) afin que `ffmpeg.exe` soit dans le `PATH` (par exemple `winget install Gyan.FFmpeg`).
+
+Puis `https://<serveur>:8080/` (ou `http://127.0.0.1:8080/` sous Windows), compte `admin`. L'interface est en français et en anglais.
 
 > **Guide complet** dans le **[wiki](https://github.com/Guiyomee/RustNVR/wiki)** :
 > [Docker](https://github.com/Guiyomee/RustNVR/wiki/FR-Docker) ·
