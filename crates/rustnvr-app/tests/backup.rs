@@ -40,7 +40,7 @@ async fn backup_preview_and_partial_restore() {
     std::fs::write(
         &config_path,
         format!(
-            "[storage]\nrecordings_dir = \"{}\"\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n\n[[cameras]]\nid = \"jardin\"\nname = \"Jardin\"\nenabled = false\nmain = {{ url = \"rtsp://127.0.0.1:9/live\" }}\n",
+            "[storage]\nrecordings_dir = '{}'\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n\n[[cameras]]\nid = \"jardin\"\nname = \"Jardin\"\nenabled = false\nmain = {{ url = \"rtsp://127.0.0.1:9/live\" }}\n",
             dir.path().join("rec").display()
         ),
     )

@@ -86,7 +86,7 @@ async fn republication_is_set_from_the_interface_and_serves_the_cameras() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]
@@ -214,7 +214,7 @@ async fn republication_from_the_configuration_file() {
     let dir = tempfile::tempdir().unwrap();
     let text = |restream: &str| {
         format!(
-            "[storage]\nrecordings_dir = \"{}\"\n[metrics]\nlog_interval_seconds = 0\n[web]\nenabled = false\n[restream]\n{restream}\n",
+            "[storage]\nrecordings_dir = '{}'\n[metrics]\nlog_interval_seconds = 0\n[web]\nenabled = false\n[restream]\n{restream}\n",
             dir.path().join("rec").display()
         )
     };
@@ -263,7 +263,7 @@ async fn republication_passwords_general_and_per_camera() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]

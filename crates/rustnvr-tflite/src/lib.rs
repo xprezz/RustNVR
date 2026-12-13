@@ -19,14 +19,25 @@
 //! This is the only crate of RustNVR with `unsafe` code: the calls into
 //! these C libraries, each with its reason. Its API is safe.
 
+#[cfg(unix)]
 use libloading::os::unix::{Library, RTLD_LOCAL, RTLD_NOW, Symbol};
+#[cfg(not(unix))]
+use libloading::{Library, Symbol};
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
 /// File name of the TensorFlow Lite C library.
+#[cfg(windows)]
+pub const TFLITE: &str = "tensorflowlite_c.dll";
+/// File name of the TensorFlow Lite C library.
+#[cfg(not(windows))]
 pub const TFLITE: &str = "libtensorflowlite_c.so";
 /// File name of the Edge TPU library.
+#[cfg(windows)]
+pub const EDGETPU: &str = "edgetpu.dll";
+/// File name of the Edge TPU library.
+#[cfg(not(windows))]
 pub const EDGETPU: &str = "libedgetpu.so.1";
 
 // TfLiteType values (tensorflow/lite/core/c/c_api_types.h).
@@ -135,8 +146,17 @@ fn open_library(path: &Path) -> Result<Library, String> {
     // libraries of TensorFlow Lite and the Edge TPU, chosen by the
     // administrator (environment variables, RustNVR's own folders, the
     // system's).
-    unsafe { Library::open(Some(path), RTLD_NOW | RTLD_LOCAL) }
-        .map_err(|e| format!("cannot load {}: {}", path.display(), detail(&e)))
+    let loaded = unsafe {
+        #[cfg(unix)]
+        {
+            Library::open(Some(path), RTLD_NOW | RTLD_LOCAL)
+        }
+        #[cfg(not(unix))]
+        {
+            Library::new(path)
+        }
+    };
+    loaded.map_err(|e| format!("cannot load {}: {}", path.display(), detail(&e)))
 }
 
 /// Where a library is looked for: the variable `var` (a path), the folders

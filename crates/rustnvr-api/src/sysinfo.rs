@@ -1,10 +1,13 @@
-//! Process and host resource usage, read from `/proc` (Linux only; `None` elsewhere).
+//! Process and host resource usage (`/proc` on Linux, `sysinfo` on Windows; `None` elsewhere).
 
 use std::time::{Duration, Instant};
 
-/// Clock ticks per second used by `/proc/<pid>/stat` (`USER_HZ`), which the
-/// kernel fixes at 100 for user-space interfaces on mainstream architectures.
-const USER_HZ: f64 = 100.0;
+/// Clock ticks per second used by [`ProcSample::cpu_ticks`]: `USER_HZ` (100)
+/// on Linux (`/proc/<pid>/stat`), milliseconds (1000) on Windows.
+#[cfg(not(windows))]
+const CPU_TICKS_PER_SEC: f64 = 100.0;
+#[cfg(windows)]
+const CPU_TICKS_PER_SEC: f64 = 1000.0;
 
 /// A reading of this process's resource usage.
 #[derive(Clone, Copy, Debug)]
@@ -17,6 +20,7 @@ pub struct ProcSample {
 
 impl ProcSample {
     /// Reads the current values.
+    #[cfg(not(windows))]
     pub fn read() -> Option<Self> {
         let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
         // Fields after the parenthesized command name, which may contain spaces.
@@ -34,17 +38,38 @@ impl ProcSample {
         })
     }
 
+    /// Reads the current values.
+    #[cfg(windows)]
+    pub fn read() -> Option<Self> {
+        let pid = ::sysinfo::Pid::from_u32(std::process::id());
+        let mut sys = ::sysinfo::System::new().ok()?;
+        sys.refresh_processes_specifics(
+            ::sysinfo::ProcessesToUpdate::Some(&[pid]),
+            false,
+            ::sysinfo::ProcessRefreshKind::nothing()
+                .with_memory()
+                .with_cpu(),
+        );
+        let proc = sys.process(pid)?;
+        Some(Self {
+            at: Instant::now(),
+            cpu_ticks: proc.accumulated_cpu_time(),
+            rss_bytes: proc.memory(),
+        })
+    }
+
     /// CPU usage between `earlier` and `self`, in percent of one core.
     pub fn cpu_percent_since(&self, earlier: &ProcSample) -> f64 {
         let wall = self
             .at
             .duration_since(earlier.at)
             .max(Duration::from_millis(1));
-        let cpu = self.cpu_ticks.saturating_sub(earlier.cpu_ticks) as f64 / USER_HZ;
+        let cpu = self.cpu_ticks.saturating_sub(earlier.cpu_ticks) as f64 / CPU_TICKS_PER_SEC;
         100.0 * cpu / wall.as_secs_f64()
     }
 }
 
+#[cfg(not(windows))]
 fn kib_field(text: &str, key: &str) -> Option<u64> {
     text.lines()
         .find_map(|l| l.strip_prefix(key))?
@@ -97,8 +122,50 @@ pub struct GroupSample {
 
 impl GroupSample {
     /// Reads the current values.
+    #[cfg(not(windows))]
     pub fn read() -> Option<Self> {
         Self::from_cgroup().or_else(Self::from_process_tree)
+    }
+
+    /// Reads the current values (this process and its live descendants).
+    #[cfg(windows)]
+    pub fn read() -> Option<Self> {
+        let me = ::sysinfo::Pid::from_u32(std::process::id());
+        let mut sys = ::sysinfo::System::new().ok()?;
+        sys.refresh_processes_specifics(
+            ::sysinfo::ProcessesToUpdate::All,
+            false,
+            ::sysinfo::ProcessRefreshKind::nothing()
+                .with_memory()
+                .with_cpu(),
+        );
+        let mine = sys.process(me)?;
+        let mut children: std::collections::HashMap<::sysinfo::Pid, Vec<::sysinfo::Pid>> =
+            Default::default();
+        for (pid, proc) in sys.processes() {
+            if let Some(parent) = proc.parent() {
+                children.entry(parent).or_default().push(*pid);
+            }
+        }
+        let mut cpu_ms = mine.accumulated_cpu_time();
+        let mut memory = mine.memory();
+        let mut todo = children.get(&me).cloned().unwrap_or_default();
+        while let Some(pid) = todo.pop() {
+            if let Some(proc) = sys.process(pid) {
+                cpu_ms = cpu_ms.saturating_add(proc.accumulated_cpu_time());
+                memory = memory.saturating_add(proc.memory());
+            }
+            if let Some(c) = children.get(&pid) {
+                todo.extend(c);
+            }
+        }
+        Some(Self {
+            at: Instant::now(),
+            cpu_us: cpu_ms.saturating_mul(1000),
+            memory_bytes: memory,
+            memory_limit_bytes: None,
+            scope: UsageScope::Processes,
+        })
     }
 
     /// CPU usage between `earlier` and `self`, in percent of one core (as `docker stats`).
@@ -114,6 +181,7 @@ impl GroupSample {
         Some(100.0 * cpu / wall.as_secs_f64())
     }
 
+    #[cfg(not(windows))]
     fn from_cgroup() -> Option<Self> {
         let groups = std::fs::read_to_string("/proc/self/cgroup").ok()?;
         let path = groups.lines().find_map(|l| l.strip_prefix("0::"))?.trim();
@@ -142,6 +210,7 @@ impl GroupSample {
         })
     }
 
+    #[cfg(not(windows))]
     fn from_process_tree() -> Option<Self> {
         let me = std::process::id();
         let mut children: std::collections::HashMap<u32, Vec<u32>> = Default::default();
@@ -175,7 +244,7 @@ impl GroupSample {
         }
         Some(Self {
             at: Instant::now(),
-            cpu_us: (ticks as f64 * 1e6 / USER_HZ) as u64,
+            cpu_us: (ticks as f64 * 1e6 / CPU_TICKS_PER_SEC) as u64,
             memory_bytes: memory,
             memory_limit_bytes: None,
             scope: UsageScope::Processes,
@@ -183,6 +252,7 @@ impl GroupSample {
     }
 }
 
+#[cfg(not(windows))]
 struct ProcStat {
     ppid: u32,
     /// utime + stime.
@@ -191,6 +261,7 @@ struct ProcStat {
     children_ticks: u64,
 }
 
+#[cfg(not(windows))]
 fn proc_stat(pid: u32) -> Option<ProcStat> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let fields: Vec<&str> = stat.rsplit_once(')')?.1.split_whitespace().collect();
@@ -202,6 +273,7 @@ fn proc_stat(pid: u32) -> Option<ProcStat> {
     })
 }
 
+#[cfg(not(windows))]
 fn rss_bytes(pid: u32) -> Option<u64> {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
     Some(kib_field(&status, "VmRSS:")? * 1024)
@@ -209,6 +281,7 @@ fn rss_bytes(pid: u32) -> Option<u64> {
 
 /// Whether every process of `procs` (a `cgroup.procs` list) is this process,
 /// one of its ancestors (`docker-init`) or one of its descendants (FFmpeg).
+#[cfg(not(windows))]
 fn only_related_processes(procs: &str) -> bool {
     let me = std::process::id();
     let parent = |pid: u32| proc_stat(pid).map(|s| s.ppid);
@@ -243,6 +316,7 @@ fn only_related_processes(procs: &str) -> bool {
 }
 
 /// Value of `key value` in a cgroup flat-keyed file (`cpu.stat`, `memory.stat`).
+#[cfg(any(not(windows), test))]
 fn value_field(text: &str, key: &str) -> Option<u64> {
     text.lines().find_map(|l| {
         let (k, v) = l.split_once(' ')?;
@@ -250,7 +324,7 @@ fn value_field(text: &str, key: &str) -> Option<u64> {
     })
 }
 
-/// Aggregate host CPU time counters from the first line of `/proc/stat`.
+/// Aggregate host CPU time counters (`/proc/stat` on Linux, `sysinfo` on Windows).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CpuTimes {
     busy: u64,
@@ -259,11 +333,41 @@ pub struct CpuTimes {
 
 impl CpuTimes {
     /// Reads the counters.
+    #[cfg(not(windows))]
     pub fn read() -> Option<Self> {
         let stat = std::fs::read_to_string("/proc/stat").ok()?;
         Self::parse(stat.lines().next()?)
     }
 
+    /// Reads the counters.
+    #[cfg(windows)]
+    pub fn read() -> Option<Self> {
+        use std::sync::{Mutex, OnceLock};
+        static STATE: OnceLock<Option<Mutex<(::sysinfo::System, u64, u64)>>> = OnceLock::new();
+        let lock = STATE
+            .get_or_init(|| {
+                let sys = ::sysinfo::System::new_with_specifics(
+                    ::sysinfo::RefreshKind::nothing()
+                        .with_cpu(::sysinfo::CpuRefreshKind::nothing().with_usage()),
+                )
+                .ok()?;
+                Some(Mutex::new((sys, 0, 0)))
+            })
+            .as_ref()?;
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        guard.0.refresh_cpu_usage();
+        let pct = f64::from(guard.0.global_cpu_usage()).clamp(0.0, 100.0);
+        // Represent the interval's usage percentage as a 0.01%-resolution delta
+        // so `percent_since` computes the exact host CPU percentage.
+        guard.1 = guard.1.saturating_add((pct * 100.0).round() as u64);
+        guard.2 = guard.2.saturating_add(10_000);
+        Some(Self {
+            busy: guard.1,
+            total: guard.2,
+        })
+    }
+
+    #[cfg(any(not(windows), test))]
     fn parse(line: &str) -> Option<Self> {
         let mut it = line.split_whitespace();
         if it.next()? != "cpu" {
@@ -290,17 +394,18 @@ impl CpuTimes {
     }
 }
 
-/// Host memory from `/proc/meminfo`.
+/// Host memory (`/proc/meminfo` on Linux, `sysinfo` on Windows).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemInfo {
     /// Total RAM in bytes.
     pub total_bytes: u64,
-    /// RAM in use (total minus `MemAvailable`) in bytes.
+    /// RAM in use (total minus available) in bytes.
     pub used_bytes: u64,
 }
 
 impl MemInfo {
     /// Reads the values.
+    #[cfg(not(windows))]
     pub fn read() -> Option<Self> {
         let text = std::fs::read_to_string("/proc/meminfo").ok()?;
         let total = kib_field(&text, "MemTotal:")? * 1024;
@@ -308,6 +413,24 @@ impl MemInfo {
         Some(Self {
             total_bytes: total,
             used_bytes: total.saturating_sub(available),
+        })
+    }
+
+    /// Reads the values.
+    #[cfg(windows)]
+    pub fn read() -> Option<Self> {
+        let sys = ::sysinfo::System::new_with_specifics(
+            ::sysinfo::RefreshKind::nothing()
+                .with_memory(::sysinfo::MemoryRefreshKind::nothing().with_ram()),
+        )
+        .ok()?;
+        let total = sys.total_memory();
+        if total == 0 {
+            return None;
+        }
+        Some(Self {
+            total_bytes: total,
+            used_bytes: total.saturating_sub(sys.available_memory()),
         })
     }
 }
@@ -326,10 +449,14 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     fn reads_proc() {
         assert!(ProcSample::read().expect("proc").rss_bytes > 0);
-        assert!(CpuTimes::read().is_some());
+        let a = CpuTimes::read().expect("cpu a");
+        let b = CpuTimes::read().expect("cpu b");
+        if let Some(pct) = b.percent_since(&a) {
+            assert!((0.0..=100.0).contains(&pct), "unexpected host cpu: {pct}");
+        }
         let m = MemInfo::read().expect("meminfo");
         assert!(m.total_bytes >= m.used_bytes && m.total_bytes > 0);
         let g = GroupSample::read().expect("group");

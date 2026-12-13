@@ -672,8 +672,7 @@ mod tests {
             .1;
         let icd = std::fs::read_to_string(Path::new(vendors).join("intel.icd")).expect("icd");
         assert!(
-            icd.trim()
-                .ends_with("intel-gpu-driver/lib/libigdrcl_legacy1.so"),
+            Path::new(icd.trim()).ends_with("intel-gpu-driver/lib/libigdrcl_legacy1.so"),
             "{icd}"
         );
         assert!(Path::new(icd.trim()).is_absolute());

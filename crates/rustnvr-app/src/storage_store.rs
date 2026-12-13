@@ -162,7 +162,7 @@ mod tests {
         let nas = DestinationConfig {
             id: "nas".into(),
             name: Some("NAS \"salon\"".into()),
-            path: "/mnt/nas/rustnvr".into(),
+            path: dir.path().join("nas"),
             require_mount: true,
             retention_days: Some(90),
             max_size_gb: None,

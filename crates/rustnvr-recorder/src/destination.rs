@@ -14,7 +14,9 @@
 use crate::store::{FsStore, SegmentFile, SegmentStore};
 use rustnvr_core::CameraId;
 use std::io;
-use std::path::{Path, PathBuf};
+#[cfg(any(unix, test))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;

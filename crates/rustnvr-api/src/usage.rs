@@ -25,8 +25,11 @@ pub(crate) const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
 
 const MINUTE_MS: i64 = 60_000;
 
-/// Clock ticks per second of `/proc/<pid>/stat`.
-const USER_HZ: f64 = 100.0;
+/// Clock ticks per second: `USER_HZ` (100) on Linux, milliseconds (1000) on Windows.
+#[cfg(not(windows))]
+const CPU_TICKS_PER_SEC: f64 = 100.0;
+#[cfg(windows)]
+const CPU_TICKS_PER_SEC: f64 = 1000.0;
 
 /// What the sampler measured at one moment.
 #[derive(Clone, Debug, Default)]
@@ -162,28 +165,62 @@ impl UsageSampler {
         let mut ticks = HashMap::new();
         let mut cpu: HashMap<CameraId, f64> = HashMap::new();
         let mut mem: HashMap<CameraId, f64> = HashMap::new();
-        let entries = usage
-            .processes
-            .iter()
-            .map(|(id, c)| (false, *id, c))
-            .chain(usage.threads.iter().map(|(id, c)| (true, *id, c)));
-        for (thread, id, camera) in entries {
-            let dir = if thread {
-                format!("/proc/self/task/{id}")
-            } else {
-                format!("/proc/{id}")
-            };
-            let Some(t) = read_ticks(&dir) else { continue };
-            ticks.insert((thread, id), t);
-            if let (Some(secs), Some(before)) = (secs, self.ticks.get(&(thread, id))) {
-                let used = t.saturating_sub(*before) as f64 / USER_HZ;
-                *cpu.entry(camera.clone()).or_default() += 100.0 * used / secs;
-            } else {
-                cpu.entry(camera.clone()).or_default();
+        #[cfg(not(windows))]
+        {
+            let entries = usage
+                .processes
+                .iter()
+                .map(|(id, c)| (false, *id, c))
+                .chain(usage.threads.iter().map(|(id, c)| (true, *id, c)));
+            for (thread, id, camera) in entries {
+                let dir = if thread {
+                    format!("/proc/self/task/{id}")
+                } else {
+                    format!("/proc/{id}")
+                };
+                let Some(t) = read_ticks(&dir) else { continue };
+                ticks.insert((thread, id), t);
+                if let (Some(secs), Some(before)) = (secs, self.ticks.get(&(thread, id))) {
+                    let used = t.saturating_sub(*before) as f64 / CPU_TICKS_PER_SEC;
+                    *cpu.entry(camera.clone()).or_default() += 100.0 * used / secs;
+                } else {
+                    cpu.entry(camera.clone()).or_default();
+                }
+                // A thread shares the memory of RustNVR: only processes count.
+                if !thread && let Some(rss) = read_rss(&dir) {
+                    *mem.entry(camera.clone()).or_default() += rss as f64;
+                }
             }
-            // A thread shares the memory of RustNVR: only processes count.
-            if !thread && let Some(rss) = read_rss(&dir) {
-                *mem.entry(camera.clone()).or_default() += rss as f64;
+        }
+        #[cfg(windows)]
+        if !usage.processes.is_empty()
+            && let Ok(mut sys) = ::sysinfo::System::new()
+        {
+            let pids: Vec<::sysinfo::Pid> = usage
+                .processes
+                .iter()
+                .map(|(id, _)| ::sysinfo::Pid::from_u32(*id))
+                .collect();
+            sys.refresh_processes_specifics(
+                ::sysinfo::ProcessesToUpdate::Some(&pids),
+                false,
+                ::sysinfo::ProcessRefreshKind::nothing()
+                    .with_memory()
+                    .with_cpu(),
+            );
+            for (id, camera) in &usage.processes {
+                let Some(proc) = sys.process(::sysinfo::Pid::from_u32(*id)) else {
+                    continue;
+                };
+                let t = proc.accumulated_cpu_time();
+                ticks.insert((false, *id), t);
+                if let (Some(secs), Some(before)) = (secs, self.ticks.get(&(false, *id))) {
+                    let used = t.saturating_sub(*before) as f64 / CPU_TICKS_PER_SEC;
+                    *cpu.entry(camera.clone()).or_default() += 100.0 * used / secs;
+                } else {
+                    cpu.entry(camera.clone()).or_default();
+                }
+                *mem.entry(camera.clone()).or_default() += proc.memory() as f64;
             }
         }
         self.ticks = ticks;
@@ -246,6 +283,7 @@ impl UsageSampler {
 }
 
 /// utime + stime of `/proc/<pid>` or `/proc/self/task/<tid>`.
+#[cfg(not(windows))]
 fn read_ticks(dir: &str) -> Option<u64> {
     let stat = std::fs::read_to_string(format!("{dir}/stat")).ok()?;
     let rest = stat.rsplit_once(')')?.1;
@@ -256,6 +294,7 @@ fn read_ticks(dir: &str) -> Option<u64> {
 }
 
 /// Resident memory of `/proc/<pid>`, bytes.
+#[cfg(not(windows))]
 fn read_rss(dir: &str) -> Option<u64> {
     let status = std::fs::read_to_string(format!("{dir}/status")).ok()?;
     let kib: u64 = status

@@ -67,7 +67,7 @@ async fn accounts_sessions_and_roles() {
     std::fs::write(
         &config_path,
         format!(
-            "[storage]\nrecordings_dir = \"{}\"\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
+            "[storage]\nrecordings_dir = '{}'\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
             dir.path().join("rec").display()
         ),
     )
@@ -241,7 +241,7 @@ async fn basic_guessing_is_locked_and_websockets_check_their_origin() {
     std::fs::write(
         &config_path,
         format!(
-            "[storage]\nrecordings_dir = \"{}\"\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
+            "[storage]\nrecordings_dir = '{}'\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
             dir.path().join("rec").display()
         ),
     )
@@ -336,7 +336,7 @@ async fn viewers_limited_to_cameras_and_activity_log() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]
@@ -644,7 +644,7 @@ async fn long_connections_follow_the_camera_rights() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [recording]
             segment_seconds = 5
             [metrics]
@@ -839,7 +839,7 @@ async fn two_step_login_and_api_tokens() {
     std::fs::write(
         &config_path,
         format!(
-            "[storage]\nrecordings_dir = \"{}\"\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
+            "[storage]\nrecordings_dir = '{}'\n[metrics]\nlog_interval_seconds = 0\n[web]\nlisten = \"127.0.0.1:0\"\nstatic_dir = \"/nonexistent-rustnvr-web\"\n",
             dir.path().join("rec").display()
         ),
     )

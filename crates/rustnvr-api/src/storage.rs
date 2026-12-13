@@ -25,7 +25,19 @@ pub fn disk_usage(path: &Path) -> Option<DiskDto> {
     })
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+/// Size, usage and free space of the filesystem holding `path`. Blocking.
+pub fn disk_usage(path: &Path) -> Option<DiskDto> {
+    let s = fs4::statvfs(path).ok()?;
+    let total = s.total_space();
+    Some(DiskDto {
+        total_bytes: total,
+        used_bytes: total.saturating_sub(s.free_space()),
+        free_bytes: s.available_space(),
+    })
+}
+
+#[cfg(not(any(unix, windows)))]
 /// Not available on this platform.
 pub fn disk_usage(_: &Path) -> Option<DiskDto> {
     None
@@ -384,5 +396,15 @@ mod tests {
             fill_estimate(Some(&disk), kept, None, &twenty_days),
             (None, false)
         );
+    }
+
+    #[test]
+    #[cfg(any(unix, windows))]
+    fn reads_disk_usage() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let d = disk_usage(dir.path()).expect("disk usage");
+        assert!(d.total_bytes > 0);
+        assert!(d.used_bytes <= d.total_bytes);
+        assert!(d.free_bytes <= d.total_bytes);
     }
 }

@@ -298,7 +298,7 @@ pub(crate) struct GpuSampler {
 }
 
 impl GpuSampler {
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     fn with_roots(roots: Roots) -> Self {
         Self {
             roots,
@@ -380,8 +380,10 @@ impl GpuSampler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::fs;
 
+    #[cfg(unix)]
     fn write(path: &Path, text: &str) {
         fs::create_dir_all(path.parent().expect("parent")).expect("dir");
         fs::write(path, text).expect("write");
@@ -389,6 +391,7 @@ mod tests {
 
     /// A fake `/sys` + `/dev` + `/proc`: an Intel iGPU, a virtual VM adapter,
     /// an NVIDIA card known to its driver only, and an AMD card.
+    #[cfg(unix)]
     fn tree() -> (tempfile::TempDir, Roots) {
         let t = tempfile::tempdir().expect("tmp");
         let r = Roots {

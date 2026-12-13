@@ -3344,22 +3344,28 @@ main = { url = \"rtsp://x/b\" }
 
     #[test]
     fn validates_recording_destinations() {
+        #[cfg(windows)]
+        let nas_path = r"'C:\mnt\nas\rustnvr'";
+        #[cfg(not(windows))]
+        let nas_path = "\"/mnt/nas/rustnvr\"";
         let ok = Config::from_toml_with_env(
-            r#"
+            &format!(
+                r#"
             [[storage.destinations]]
             id = "nas"
             name = "NAS"
-            path = "/mnt/nas/rustnvr"
+            path = {nas_path}
 
             [[cameras]]
             id = "a"
-            main = { url = "rtsp://x/" }
-            record = { enabled = true, destinations = ["local", "nas"] }
+            main = {{ url = "rtsp://x/" }}
+            record = {{ enabled = true, destinations = ["local", "nas"] }}
 
             [[cameras]]
             id = "b"
-            main = { url = "rtsp://x/" }
-            "#,
+            main = {{ url = "rtsp://x/" }}
+            "#
+            ),
             no_env,
         )
         .expect("valid");

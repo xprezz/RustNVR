@@ -30,6 +30,10 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// File name of the library.
+#[cfg(windows)]
+const LIBRARY: &str = "onnxruntime.dll";
+/// File name of the library.
+#[cfg(not(windows))]
 const LIBRARY: &str = "libonnxruntime.so";
 
 /// The environment, made once per process (the library cannot be loaded
@@ -103,17 +107,21 @@ fn library() -> Option<PathBuf> {
     if let Some(acc) = accelerator().filter(|a| a.library.is_file()) {
         return Some(acc.library.clone());
     }
-    let next_to_program = std::env::current_exe().ok().and_then(|exe| {
-        exe.parent()
-            .map(|bin| bin.join("../lib/rustnvr").join(LIBRARY))
-    });
-    next_to_program
-        .into_iter()
-        .chain([
-            Path::new("/usr/local/lib/rustnvr").join(LIBRARY),
-            Path::new("/usr/lib/rustnvr").join(LIBRARY),
-        ])
-        .find(|p| p.is_file())
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let mut paths = Vec::new();
+    if let Some(bin) = exe_dir {
+        #[cfg(windows)]
+        paths.push(bin.join(LIBRARY));
+        paths.push(bin.join("../lib/rustnvr").join(LIBRARY));
+    }
+    #[cfg(not(windows))]
+    paths.extend([
+        Path::new("/usr/local/lib/rustnvr").join(LIBRARY),
+        Path::new("/usr/lib/rustnvr").join(LIBRARY),
+    ]);
+    paths.into_iter().find(|p| p.is_file())
 }
 
 /// The environment and the library loaded, `Ok(None)` without a library.

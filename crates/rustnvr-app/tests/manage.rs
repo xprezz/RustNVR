@@ -73,7 +73,7 @@ async fn add_edit_test_and_delete_a_camera_from_the_api() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [recording]
             segment_seconds = 5
             [metrics]
@@ -231,10 +231,14 @@ async fn add_edit_test_and_delete_a_camera_from_the_api() {
         }
     }
     // Accepted as a second local disk.
-    let dest = format!(
-        r#"{{"id":"nas","name":"NAS","path":"{}","require_mount":false,"retention_days":90}}"#,
-        share.display()
-    );
+    let dest = serde_json::json!({
+        "id": "nas",
+        "name": "NAS",
+        "path": share.display().to_string(),
+        "require_mount": false,
+        "retention_days": 90,
+    })
+    .to_string();
     let (status, list) = http(addr, "POST", "/api/v1/storage/destinations", Some(&dest)).await;
     assert_eq!(status, 201, "{list}");
     assert_eq!(list[1]["id"], "nas");
@@ -442,7 +446,7 @@ async fn general_settings_are_applied_and_kept() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]
@@ -574,7 +578,7 @@ async fn a_sub_stream_added_later_uses_the_stored_password() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [reconnect]
             initial_millis = 50
             max_seconds = 1
@@ -670,7 +674,7 @@ async fn a_camera_is_paused_until_resumed_or_restarted() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [recording]
             segment_seconds = 5
             [metrics]
@@ -842,7 +846,7 @@ async fn onvif_camera_record_and_restart() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]
@@ -938,7 +942,7 @@ async fn restart_and_stop_from_the_interface() {
         format!(
             r#"
             [storage]
-            recordings_dir = "{rec}"
+            recordings_dir = '{rec}'
             [metrics]
             log_interval_seconds = 0
             [web]

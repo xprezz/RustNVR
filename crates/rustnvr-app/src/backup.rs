@@ -429,7 +429,8 @@ pub fn adapt(backup: &Backup, models_dir: &Path) -> Backup {
             };
             let here = models_dir.join(name);
             if !Path::new(&old).exists() && here.is_file() {
-                *text = text.replace(&format!("\"{old}\""), &format!("\"{}\"", here.display()));
+                let replacement = toml::Value::String(here.display().to_string()).to_string();
+                *text = text.replace(&format!("\"{old}\""), &replacement);
             }
         }
     }
@@ -628,7 +629,8 @@ provider = { type = \"onnx\", model = \"/data/rustnvr/models/yolox_l.onnx\" }
         );
         // Downloaded here: the path is made to point to it.
         std::fs::write(models.join("yolox_l.onnx"), b"model").expect("model");
-        let here = models.join("yolox_l.onnx").display().to_string();
+        let here =
+            toml::Value::String(models.join("yolox_l.onnx").display().to_string()).to_string();
         let adapted = adapt(&backup, &models);
         assert!(adapted.files[MANAGED_AI_FILE].contains(&here));
         assert!(!adapted.files[MANAGED_AI_FILE].contains("/data/rustnvr"));
@@ -643,14 +645,13 @@ provider = { type = \"onnx\", model = \"/data/rustnvr/models/yolox_l.onnx\" }
     fn files_that_need_each_other_are_checked_together() {
         let (_dir, config) = setup();
         let models = config.with_file_name("models");
+        let nas_path = toml::Value::String(config.with_file_name("nas").display().to_string());
+        let storage_toml = format!("[[destinations]]\nid = \"nas\"\npath = {nas_path}\n");
         // Cameras recording to a destination of storage.ui.toml, and a model
         // not downloaded here.
         let mut backup = collect(&config, BTreeMap::new(), 1).expect("collect");
         for (name, text) in [
-            (
-                MANAGED_STORAGE_FILE,
-                "[[destinations]]\nid = \"nas\"\npath = \"/mnt/nas/rustnvr\"\n",
-            ),
+            (MANAGED_STORAGE_FILE, storage_toml.as_str()),
             (
                 MANAGED_CAMERAS_FILE,
                 "[[cameras]]\nid = \"rue\"\nmain = { url = \"rtsp://10.0.0.3/live\" }\nrecord = { destinations = [\"nas\"] }\n",

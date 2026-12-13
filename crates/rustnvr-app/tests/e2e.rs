@@ -19,7 +19,7 @@ fn config(url: &str, dir: &Path) -> Config {
         &format!(
             r#"
             [storage]
-            recordings_dir = "{}"
+            recordings_dir = '{}'
 
             [recording]
             segment_seconds = 5
