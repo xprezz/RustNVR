@@ -1,12 +1,12 @@
-import { Cloud, HardDrive, Network, Pencil, Plus, Save, Star, Trash } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowUp, ChevronRight, Cloud, Folder, FolderOpen, FolderPlus, HardDrive, Network, Pencil, Plus, Save, Star, Trash } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { describeError } from '../../api/client'
 import { useReadOnly } from '../../auth/AuthGate'
-import { createDestination, deleteDestination, getDestinations, getSettings, setSettings, updateDestination } from '../../api/endpoints'
+import { browseStorage, createDestination, deleteDestination, getDestinations, getSettings, mkdirStorage, setSettings, updateDestination } from '../../api/endpoints'
 import { useCapability, useIsDemo, useLive } from '../../data/DataContext'
 import { useAsync } from '../../hooks/useAsync'
 import { formatBytes, formatPercent } from '../../lib/format'
-import type { Destination, DestinationInput, RemoteInput } from '../../types/api'
+import type { BrowseStorage, Destination, DestinationInput, RemoteInput } from '../../types/api'
 import { slugify } from '../cameras/CameraForm'
 import { Button, IconButton } from '../ui/Button'
 import { Badge } from '../ui/Card'
@@ -22,6 +22,217 @@ function parseLimit(v: string): number | null | 'invalid' {
   if (!v.trim()) return null
   const n = Number(v)
   return Number.isInteger(n) && n > 0 ? n : 'invalid'
+}
+
+/** Unix (`/mnt/...`), Windows drive (`C:\...`, `C:/...`), or UNC (`\\server\share`). */
+function isAbsolutePath(raw: string): boolean {
+  const p = raw.trim()
+  return p.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('\\\\')
+}
+
+function FolderPickerModal({
+  open,
+  initialPath,
+  onClose,
+  onSelect,
+}: {
+  open: boolean
+  initialPath: string
+  onClose: () => void
+  onSelect: (path: string) => void
+}) {
+  const [data, setData] = useState<BrowseStorage | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [creatingBusy, setCreatingBusy] = useState(false)
+
+  const load = async (path: string | null, fallbackToRoot = false) => {
+    setLoading(true)
+    setError(null)
+    try {
+      setData(await browseStorage(path))
+    } catch (e) {
+      if (fallbackToRoot && path) {
+        try {
+          setData(await browseStorage(null))
+          return
+        } catch (e2) {
+          setError(describeError(e2))
+          return
+        }
+      }
+      setError(describeError(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return
+    setCreating(false)
+    setNewName('')
+    const start = isAbsolutePath(initialPath) ? initialPath.trim() : null
+    void load(start, start !== null)
+  }, [open, initialPath])
+
+  const createFolder = async () => {
+    if (!data?.path) return
+    const trimmed = newName.trim()
+    if (!trimmed) return
+    setCreatingBusy(true)
+    setError(null)
+    try {
+      const created = await mkdirStorage(data.path, trimmed)
+      setCreating(false)
+      setNewName('')
+      await load(created.path)
+    } catch (e) {
+      setError(describeError(e))
+    } finally {
+      setCreatingBusy(false)
+    }
+  }
+
+  const currentPath = data?.path ?? null
+
+  return (
+    <Modal
+      open={open}
+      wide
+      title={t('Parcourir les dossiers', 'Browse folders')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('Annuler', 'Cancel')}</Button>
+          <Button
+            variant="primary"
+            disabledReason={!currentPath ? t('Ouvrez d’abord un disque ou un dossier.', 'Open a drive or folder first.') : null}
+            onClick={() => {
+              if (!currentPath) return
+              onSelect(currentPath)
+              onClose()
+            }}
+          >
+            {t('Choisir ce dossier', 'Select this folder')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            icon={<ArrowUp className="size-3.5" />}
+            disabledReason={loading ? t('Chargement…', 'Loading…') : !data?.can_go_up ? t('Déjà à la racine.', 'Already at root.') : null}
+            onClick={() => void load(data?.parent ?? null)}
+          >
+            {t('Parent', 'Up')}
+          </Button>
+          {data?.platform === 'windows' && currentPath !== null && (
+            <Button size="sm" variant="ghost" icon={<HardDrive className="size-3.5" />} disabledReason={loading ? t('Chargement…', 'Loading…') : null} onClick={() => void load(null)}>
+              {t('Disques', 'Drives')}
+            </Button>
+          )}
+          <div className="min-w-0 flex-1 rounded-md border border-line bg-bg-2 px-3 py-1.5 font-mono text-xs text-fg">
+            <span className="block truncate">{currentPath ?? t('Disques disponibles', 'Available drives')}</span>
+          </div>
+          {currentPath !== null && (
+            <Button
+              size="sm"
+              icon={<FolderPlus className="size-3.5" />}
+              disabledReason={loading ? t('Chargement…', 'Loading…') : null}
+              onClick={() => {
+                setCreating((v) => !v)
+                setNewName('')
+                setError(null)
+              }}
+            >
+              {t('Nouveau dossier', 'New folder')}
+            </Button>
+          )}
+        </div>
+
+        {creating && currentPath !== null && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-bg-2/60 p-2.5">
+            <input
+              className={`${inputCls} min-w-0 flex-1`}
+              placeholder={t('Nom du sous-dossier (ex. RustNVR)', 'Subfolder name (e.g. RustNVR)')}
+              value={newName}
+              autoFocus
+              disabled={creatingBusy}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void createFolder()
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setCreating(false)
+                }
+              }}
+            />
+            <Button
+              size="sm"
+              variant="primary"
+              disabledReason={!newName.trim() ? t('Entrez un nom de dossier.', 'Enter a folder name.') : creatingBusy ? t('Création…', 'Creating…') : null}
+              onClick={() => void createFolder()}
+            >
+              {creatingBusy ? t('Création…', 'Creating…') : t('Créer', 'Create')}
+            </Button>
+            <Button size="sm" onClick={() => setCreating(false)}>
+              {t('Annuler', 'Cancel')}
+            </Button>
+          </div>
+        )}
+
+        {error && <p className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-xs text-err">{error}</p>}
+
+        <div className="max-h-72 overflow-y-auto rounded-md border border-line">
+          {loading && !data ? (
+            <div className="p-4">
+              <LoadingState compact />
+            </div>
+          ) : data && data.entries.length > 0 ? (
+            <ul className="divide-y divide-line">
+              {data.entries.map((entry) => (
+                <li key={entry.path}>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void load(entry.path)}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-bg-2 disabled:opacity-60"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      {entry.kind === 'drive' ? <HardDrive className="size-4 shrink-0 text-accent" aria-hidden /> : <Folder className="size-4 shrink-0 text-muted" aria-hidden />}
+                      <span className={`truncate ${entry.kind === 'drive' ? 'font-mono font-medium' : ''}`}>{entry.name}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs text-muted tabular">
+                      {entry.disk && (
+                        <span>
+                          {formatBytes(entry.disk.free_bytes)}
+                          {t(' libres / ', ' free / ')}
+                          {formatBytes(entry.disk.total_bytes)}
+                        </span>
+                      )}
+                      <ChevronRight className="size-4 text-muted" aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-center text-xs text-muted">
+              {currentPath
+                ? t('Aucun sous-dossier ici. Vous pouvez choisir ce dossier ou créer un sous-dossier.', 'No subfolders here. You can select this folder or create a subfolder.')
+                : t('Aucun disque trouvé.', 'No drives found.')}
+            </p>
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
 }
 
 function RetentionEditor({ dest, onSaved, disabledReason }: { dest: Destination; onSaved: (list: Destination[]) => void; disabledReason: string | null }) {
@@ -173,12 +384,14 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
   const [idTouched, setIdTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [browseOpen, setBrowseOpen] = useState(false)
   const [initFor, setInitFor] = useState<string | null | undefined>(undefined)
   // Reset when the dialog opens for another destination.
   const key = open ? (dest?.id ?? null) : undefined
   if (key !== initFor) {
     setInitFor(key)
     setError(null)
+    setBrowseOpen(false)
     setIdTouched(editing)
     setF(
       dest ? toForm(dest) : emptyForm,
@@ -190,7 +403,8 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
     !f.name.trim() && t('Le nom est obligatoire.', 'The name is required.'),
     !editing && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(f.id) && t("L'identifiant doit utiliser a-z, 0-9, - et _.", "The identifier must use a-z, 0-9, - and _."),
     !editing && f.id === 'local' && t("L'identifiant « local » est réservé.", "The « local » identifier is reserved."),
-    (f.kind === 'nas' ? !f.path.startsWith('/') : f.path.trim() !== '' && !f.path.startsWith('/')) && t('Le chemin doit être absolu (commencer par /).', 'The path must be absolute (start with /).'),
+    (f.kind === 'nas' ? !isAbsolutePath(f.path) : f.path.trim() !== '' && !isAbsolutePath(f.path)) &&
+      t('Le chemin doit être absolu (ex. /mnt/nas ou D:\\RustNVR).', 'The path must be absolute (e.g. /mnt/nas or D:\\RustNVR).'),
     f.kind === 's3' && (!f.bucket.trim() || !f.accessKey.trim()) && t('Bucket et identifiant de clé obligatoires.', 'Bucket and key identifier are required.'),
     f.kind === 's3' && !(dest?.remote?.type === 's3' && dest.remote.has_secret) && !f.secret && t('La clé secrète est obligatoire.', 'The secret key is required.'),
     f.kind === 's3' && f.endpoint.trim() !== '' && !/^https?:\/\//.test(f.endpoint.trim()) && t("L'adresse du service doit commencer par https://.", "The service address must start with https://."),
@@ -376,16 +590,30 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
             </label>
           </>
         )}
-        <label className="text-xs font-medium text-muted sm:col-span-2">
-          {f.kind === 'nas' ? t('Dossier (dans Linux)', 'Folder (in Linux)') : t("Dossier d'attente local (facultatif)", "Local outbox folder (optional)")}
-          <input
-            className={`${inputCls} mt-1 font-mono`}
-            value={f.path}
-            placeholder={f.kind === 'nas' ? '/mnt/nas/rustnvr' : t('automatique (dans le dossier de données)', 'automatic (in the data folder)')}
-            spellCheck={false}
-            onChange={(e) => setF((p) => ({ ...p, path: e.target.value }))}
-          />
-        </label>
+        <div className="text-xs font-medium text-muted sm:col-span-2">
+          <label htmlFor="dest-path-input">
+            {f.kind === 'nas' ? t('Dossier', 'Folder') : t("Dossier d'attente local (facultatif)", 'Local outbox folder (optional)')}
+          </label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="dest-path-input"
+              className={`${inputCls} min-w-0 flex-1 font-mono`}
+              value={f.path}
+              placeholder={f.kind === 'nas' ? '/mnt/nas/rustnvr · D:\\RustNVR' : t('automatique (dans le dossier de données)', 'automatic (in the data folder)')}
+              spellCheck={false}
+              onChange={(e) => setF((p) => ({ ...p, path: e.target.value }))}
+            />
+            <Button icon={<FolderOpen className="size-4" />} onClick={() => setBrowseOpen(true)}>
+              {t('Parcourir…', 'Browse…')}
+            </Button>
+          </div>
+        </div>
+        <FolderPickerModal
+          open={browseOpen}
+          initialPath={f.path}
+          onClose={() => setBrowseOpen(false)}
+          onSelect={(selected) => setF((p) => ({ ...p, path: selected }))}
+        />
         {f.kind === 'nas' && (
           <label className="flex items-start gap-2 text-sm sm:col-span-2">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={f.requireMount} onChange={(e) => setF((p) => ({ ...p, requireMount: e.target.checked }))} />

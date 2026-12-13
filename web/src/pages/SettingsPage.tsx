@@ -18,7 +18,7 @@ import { PageHeader } from '../components/ui/Card'
 import { useData, useLive } from '../data/DataContext'
 import { formatBytes, formatDuration, formatNumber, formatPercent } from '../lib/format'
 import type { SystemInfo } from '../types/api'
-import { useLocation } from '../lib/router'
+import { Link, useLocation } from '../lib/router'
 import { useTheme } from '../lib/theme'
 import { ACCENT_PRESETS, accentColors, useAccent } from '../lib/accent'
 import { HOME_PAGES, useHomePage } from '../lib/home'
@@ -182,8 +182,32 @@ function Section({ category }: { category: Category }) {
       )
     case 'cameras':
       return (
-        <SettingsSection title={t('Caméras', 'Cameras')} description={FILE_NOTE} available={cap('camera_management')}>
-          <SettingRow label={t('Caméras configurées', 'Configured cameras')} help={<ConfigKey name="[[cameras]]" />}>
+        <SettingsSection
+          title={t('Caméras', 'Cameras')}
+          description={
+            <>
+              {t('Ajoutez et gérez vos caméras directement dans le navigateur depuis la page ', 'Add and manage cameras directly in the browser on the ')}
+              <Link to="/cameras" className="font-medium text-accent underline underline-offset-2 hover:opacity-80">
+                {t('Caméras', 'Cameras')}
+              </Link>
+              {t('. Les réglages avancés ci-dessous se modifient dans config.toml (redémarrage requis).', ' page. The advanced settings below are changed in config.toml (restart required).')}
+            </>
+          }
+          available={cap('camera_management')}
+        >
+          <SettingRow
+            label={t('Caméras configurées', 'Configured cameras')}
+            help={
+              <>
+                {t('Gérées sur la page ', 'Managed on the ')}
+                <Link to="/cameras" className="text-accent underline underline-offset-2 hover:opacity-80">
+                  {t('Caméras', 'Cameras')}
+                </Link>
+                {t(' ou déclarées dans ', ' page or declared in ')}
+                <ConfigKey name="[[cameras]]" />.
+              </>
+            }
+          >
             {formatNumber(cameras.length)}
           </SettingRow>
           <SettingRow label={t('Délai de connexion', 'Connection timeout')} help={<ConfigKey name="main.connect_timeout_seconds" />} advanced>

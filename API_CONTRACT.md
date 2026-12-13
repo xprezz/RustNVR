@@ -23,7 +23,7 @@ seule : `GET`, plus sa déconnexion, son mot de passe, sa double
 authentification, ses jetons et l'ouverture du
 direct WebRTC `POST /cameras/{id}/live/webrtc` ; sinon 403 ; l'interface grise
 alors toutes les commandes de modification). Un lecteur ne lit pas non plus
-les réglages (`GET /settings`, `/mqtt`, `/storage/destinations`,
+les réglages (`GET /settings`, `/mqtt`, `/storage/destinations`, `/storage/browse`,
 `/devices/video`, `/audit`, comme déjà `/users`, `/webhooks` et `/logs` :
 403) : l'interface ne lui montre ni les pages Caméras et Stockage, ni les
 réglages. Il peut être limité à certaines caméras (`cameras` de son compte) :
@@ -882,6 +882,16 @@ local. `default_destination` est le point de stockage par défaut
 (`storage.default_destination`, ou `local` s'il n'existe plus), toujours à
 jour malgré le cache. `retention_configured` vaut `true` si au moins un point
 de stockage a une limite.
+
+### `GET /api/v1/storage/browse?path=…` · `POST /api/v1/storage/browse/mkdir`
+
+Parcours des disques et sous-dossiers pour choisir un point de stockage
+(administrateurs uniquement). Sans `path` : liste les disques disponibles
+(`C:\`, `D:\`…) sous Windows avec leur espace libre/total, ou `/` sous Unix.
+Avec `path` (chemin absolu sans `..`) : liste les sous-dossiers triés et le
+dossier parent (`can_go_up: true` depuis une racine Windows comme `C:\` pour
+revenir aux disques). `POST /storage/browse/mkdir` (`{"parent", "name"}`) crée
+un sous-dossier direct dans `parent`.
 
 ### `GET /api/v1/storage/destinations` · `POST` · `PUT /api/v1/storage/destinations/{id}` · `DELETE …/{id}`
 

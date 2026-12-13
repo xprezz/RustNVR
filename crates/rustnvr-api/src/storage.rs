@@ -1,12 +1,16 @@
 //! Disk and recordings usage, per destination.
 
-use crate::dto::{CameraStorageDto, DayStorageDto, DestinationDto, DiskDto, StorageDto};
+use crate::dto::{
+    BrowseEntryDto, BrowseStorageDto, CameraStorageDto, DayStorageDto, DestinationDto, DiskDto,
+    StorageDto,
+};
 use crate::recordings::{parse_segment_name, valid_day};
 use crate::state::{ApiState, CameraSource, DestinationInfo, unix_ms};
 use rustnvr_core::config::{RemoteConfig, RetentionConfig};
 use rustnvr_storage::SegmentTotal;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
 const DAY_MS: f64 = 24.0 * 3600.0 * 1000.0;
@@ -321,6 +325,209 @@ fn remote_json(r: &RemoteConfig) -> serde_json::Value {
     }
 }
 
+/// Errors returned while browsing or creating storage directories.
+#[derive(Debug)]
+pub(crate) enum BrowseError {
+    Invalid(String),
+    NotFound(String),
+    Forbidden(String),
+    Conflict(String),
+}
+
+const BROWSE_PLATFORM: &str = if cfg!(windows) { "windows" } else { "unix" };
+
+/// Validates and normalizes an absolute directory path without `..` traversal.
+fn validate_browse_path(raw: &str) -> Result<PathBuf, BrowseError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(BrowseError::Invalid("path is required".into()));
+    }
+    if trimmed.contains('\0') {
+        return Err(BrowseError::Invalid("path contains a null byte".into()));
+    }
+    let p = Path::new(trimmed);
+    if !p.is_absolute() {
+        return Err(BrowseError::Invalid("path must be absolute".into()));
+    }
+    let mut clean = PathBuf::new();
+    for comp in p.components() {
+        match comp {
+            Component::ParentDir => {
+                return Err(BrowseError::Invalid(
+                    "path traversal ('..') is not allowed".into(),
+                ));
+            }
+            Component::CurDir => {}
+            #[cfg(windows)]
+            Component::Prefix(prefix) => {
+                use std::path::Prefix;
+                match prefix.kind() {
+                    Prefix::Disk(_) | Prefix::UNC(_, _) => clean.push(prefix.as_os_str()),
+                    _ => {
+                        return Err(BrowseError::Invalid(
+                            "unsupported Windows path prefix".into(),
+                        ));
+                    }
+                }
+            }
+            other => clean.push(other.as_os_str()),
+        }
+    }
+    match std::fs::metadata(&clean) {
+        Ok(meta) if meta.is_dir() => Ok(clean),
+        Ok(_) => Err(BrowseError::Invalid(format!(
+            "not a directory: {}",
+            clean.display()
+        ))),
+        Err(e) if e.kind() == ErrorKind::NotFound => Err(BrowseError::NotFound(format!(
+            "directory not found: {}",
+            clean.display()
+        ))),
+        Err(e) if e.kind() == ErrorKind::PermissionDenied => Err(BrowseError::Forbidden(format!(
+            "permission denied: {}",
+            clean.display()
+        ))),
+        Err(e) => Err(BrowseError::Invalid(format!(
+            "cannot access {}: {e}",
+            clean.display()
+        ))),
+    }
+}
+
+/// Lists available Windows drive roots (`A:\`..`Z:\`) with disk space when known.
+#[cfg(windows)]
+fn list_roots() -> BrowseStorageDto {
+    let mut entries = Vec::new();
+    for letter in b'A'..=b'Z' {
+        let root = format!("{}:\\", letter as char);
+        let p = Path::new(&root);
+        if std::fs::metadata(p).is_ok_and(|m| m.is_dir()) {
+            let disk = disk_usage(p);
+            entries.push(BrowseEntryDto {
+                name: root.clone(),
+                path: root,
+                kind: "drive",
+                disk,
+            });
+        }
+    }
+    BrowseStorageDto {
+        path: None,
+        parent: None,
+        can_go_up: false,
+        platform: BROWSE_PLATFORM,
+        entries,
+    }
+}
+
+/// Lists subdirectories of `dir`. Blocking.
+fn list_directory(dir: &Path) -> Result<BrowseStorageDto, BrowseError> {
+    let read = std::fs::read_dir(dir).map_err(|e| match e.kind() {
+        ErrorKind::NotFound => {
+            BrowseError::NotFound(format!("directory not found: {}", dir.display()))
+        }
+        ErrorKind::PermissionDenied => {
+            BrowseError::Forbidden(format!("permission denied: {}", dir.display()))
+        }
+        _ => BrowseError::Invalid(format!("cannot read {}: {e}", dir.display())),
+    })?;
+    let mut entries = Vec::new();
+    for entry in read.flatten() {
+        let is_dir = entry.file_type().is_ok_and(|ft| ft.is_dir())
+            || std::fs::metadata(entry.path()).is_ok_and(|m| m.is_dir());
+        if !is_dir {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        entries.push(BrowseEntryDto {
+            name,
+            path: entry.path().display().to_string(),
+            kind: "directory",
+            disk: None,
+        });
+    }
+    entries.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    let parent = dir.parent().map(|p| p.display().to_string());
+    // On Windows, a drive root like `C:\` has `parent() == None`, and going
+    // up returns to the drive list (`path: None`).
+    let can_go_up = parent.is_some() || cfg!(windows);
+    Ok(BrowseStorageDto {
+        path: Some(dir.display().to_string()),
+        parent,
+        can_go_up,
+        platform: BROWSE_PLATFORM,
+        entries,
+    })
+}
+
+/// Browses drives/roots (when `path` is empty/omitted) or subdirectories of
+/// `path`. Blocking (filesystem calls): call from a blocking thread.
+pub(crate) fn browse(path: Option<&str>) -> Result<BrowseStorageDto, BrowseError> {
+    let trimmed = path.map(str::trim).filter(|s| !s.is_empty());
+    match trimmed {
+        None => {
+            #[cfg(windows)]
+            {
+                Ok(list_roots())
+            }
+            #[cfg(not(windows))]
+            {
+                list_directory(Path::new("/"))
+            }
+        }
+        Some(raw) => {
+            let dir = validate_browse_path(raw)?;
+            list_directory(&dir)
+        }
+    }
+}
+
+/// Creates a single child directory `name` inside an existing absolute `parent`
+/// directory. Blocking: call from a blocking thread.
+pub(crate) fn create_directory(parent: &str, name: &str) -> Result<BrowseEntryDto, BrowseError> {
+    let parent_dir = validate_browse_path(parent)?;
+    let name = name.trim();
+    if name.is_empty() || name.len() > 255 {
+        return Err(BrowseError::Invalid(
+            "folder name must be between 1 and 255 characters".into(),
+        ));
+    }
+    if name == "."
+        || name == ".."
+        || name.contains(['/', '\\', '\0'])
+        || (cfg!(windows) && name.contains([':', '<', '>', '"', '|', '?', '*']))
+    {
+        return Err(BrowseError::Invalid("invalid folder name".into()));
+    }
+    let mut comps = Path::new(name).components();
+    if !matches!(comps.next(), Some(Component::Normal(_))) || comps.next().is_some() {
+        return Err(BrowseError::Invalid(
+            "folder name must be a single directory name".into(),
+        ));
+    }
+    let target = parent_dir.join(name);
+    std::fs::create_dir(&target).map_err(|e| match e.kind() {
+        ErrorKind::AlreadyExists => {
+            BrowseError::Conflict(format!("directory already exists: {}", target.display()))
+        }
+        ErrorKind::PermissionDenied => {
+            BrowseError::Forbidden(format!("permission denied: {}", target.display()))
+        }
+        _ => BrowseError::Invalid(format!("cannot create {}: {e}", target.display())),
+    })?;
+    Ok(BrowseEntryDto {
+        name: name.to_owned(),
+        path: target.display().to_string(),
+        kind: "directory",
+        disk: None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -406,5 +613,89 @@ mod tests {
         assert!(d.total_bytes > 0);
         assert!(d.used_bytes <= d.total_bytes);
         assert!(d.free_bytes <= d.total_bytes);
+    }
+
+    #[test]
+    fn browse_lists_only_subdirectories_sorted_and_rejects_traversal() {
+        let dir = tempfile::tempdir().expect("tmp");
+        std::fs::create_dir(dir.path().join("beta")).expect("beta");
+        std::fs::create_dir(dir.path().join("Alpha")).expect("Alpha");
+        std::fs::write(dir.path().join("file.txt"), b"x").expect("file");
+
+        let root_str = dir.path().display().to_string();
+        let listing = browse(Some(&root_str)).expect("browse temp dir");
+        assert_eq!(listing.path.as_deref(), Some(root_str.as_str()));
+        assert!(listing.can_go_up);
+        let names: Vec<&str> = listing.entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec!["Alpha", "beta"]);
+        assert!(listing.entries.iter().all(|e| e.kind == "directory"));
+
+        // Relative path rejected.
+        assert!(matches!(
+            browse(Some("relative/path")),
+            Err(BrowseError::Invalid(_))
+        ));
+        // Path traversal rejected.
+        let traversal = dir.path().join("Alpha").join("..").display().to_string();
+        assert!(matches!(
+            browse(Some(&traversal)),
+            Err(BrowseError::Invalid(_))
+        ));
+        // File path rejected.
+        let file_path = dir.path().join("file.txt").display().to_string();
+        assert!(matches!(
+            browse(Some(&file_path)),
+            Err(BrowseError::Invalid(_))
+        ));
+        // Non-existent path -> NotFound.
+        let missing = dir.path().join("does-not-exist").display().to_string();
+        assert!(matches!(
+            browse(Some(&missing)),
+            Err(BrowseError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn browse_windows_roots_and_drive_up_navigation() {
+        let roots = browse(None).expect("windows roots");
+        assert_eq!(roots.platform, "windows");
+        assert_eq!(roots.path, None);
+        assert_eq!(roots.parent, None);
+        assert!(!roots.can_go_up);
+        assert!(!roots.entries.is_empty());
+        let first = &roots.entries[0];
+        assert_eq!(first.kind, "drive");
+        assert!(first.path.ends_with(":\\"));
+        assert!(first.disk.as_ref().is_some_and(|d| d.total_bytes > 0));
+
+        // Browsing a drive root allows going back up to the drive list.
+        let drive = browse(Some(&first.path)).expect("browse drive root");
+        assert_eq!(drive.path.as_deref(), Some(first.path.as_str()));
+        assert_eq!(drive.parent, None);
+        assert!(drive.can_go_up);
+    }
+
+    #[test]
+    fn create_directory_validates_and_creates_subfolder() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let parent = dir.path().display().to_string();
+        let created = create_directory(&parent, "Recordings").expect("create dir");
+        assert_eq!(created.name, "Recordings");
+        assert_eq!(created.kind, "directory");
+        assert!(dir.path().join("Recordings").is_dir());
+
+        // Duplicate returns Conflict.
+        assert!(matches!(
+            create_directory(&parent, "Recordings"),
+            Err(BrowseError::Conflict(_))
+        ));
+        // Invalid names rejected.
+        for bad in ["", "   ", ".", "..", "a/b", "a\\b"] {
+            assert!(
+                matches!(create_directory(&parent, bad), Err(BrowseError::Invalid(_))),
+                "expected Invalid for {bad:?}"
+            );
+        }
     }
 }
