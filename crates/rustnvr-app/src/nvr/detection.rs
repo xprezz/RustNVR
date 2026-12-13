@@ -1923,6 +1923,9 @@ pub(super) fn choose_device(settings: &AiConfig, data_dir: &std::path::Path) -> 
     // Asking OpenVINO without a chip or a driver would only log its error
     // at every model.
     if !rustnvr_ai::intel_driver::chip().is_some_and(|c| c.usable) {
+        #[cfg(windows)]
+        return processor("no Intel graphics chip is visible to RustNVR");
+        #[cfg(not(windows))]
         return processor("no Intel graphics chip is visible to RustNVR (/dev/dri)");
     }
     match intel_driver(data_dir) {
@@ -2136,7 +2139,7 @@ fn openvino_view(
         bytes: if installed.is_some() && current {
             0
         } else {
-            m.bytes
+            rustnvr_ai::openvino::DOWNLOAD_BYTES
         } + driver_bytes,
         license,
         hint,

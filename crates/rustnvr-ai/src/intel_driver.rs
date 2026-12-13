@@ -113,8 +113,26 @@ impl Chip {
     }
 }
 
+/// The first Intel graphics chip seen on Windows, preferring one reported as
+/// healthy (`Status == "OK"`).
+#[cfg(windows)]
+pub fn chip() -> Option<Chip> {
+    let mut chips: Vec<Chip> = rustnvr_core::windows_gpu::gpus()
+        .iter()
+        .filter(|g| g.vendor_id == Some(0x8086))
+        .map(|g| Chip {
+            device_id: g.device_id.unwrap_or(0),
+            render_node: PathBuf::new(),
+            usable: g.ok,
+        })
+        .collect();
+    chips.sort_by_key(|c| !c.usable);
+    chips.into_iter().next()
+}
+
 /// The first Intel graphics chip with a render node, preferring one RustNVR
 /// can open. Blocking (a few small reads).
+#[cfg(not(windows))]
 pub fn chip() -> Option<Chip> {
     let mut chips: Vec<Chip> = std::fs::read_dir("/sys/class/drm")
         .ok()?
@@ -147,9 +165,18 @@ pub fn chip() -> Option<Chip> {
     chips.into_iter().next()
 }
 
+/// On Windows, Intel's GPU compute driver (OpenCL / Level Zero) is provided
+/// by the standard Windows Intel Graphics driver; no Linux `.deb` packages
+/// are downloaded.
+#[cfg(windows)]
+pub fn system_driver() -> bool {
+    true
+}
+
 /// Whether the machine has its own Intel OpenCL driver (an `intel*.icd` in
 /// `/etc/OpenCL/vendors`, as `apt install intel-opencl-icd` leaves): then
 /// it is used and nothing is downloaded.
+#[cfg(not(windows))]
 pub fn system_driver() -> bool {
     std::fs::read_dir("/etc/OpenCL/vendors").is_ok_and(|entries| {
         entries.flatten().any(|e| {
@@ -159,9 +186,19 @@ pub fn system_driver() -> bool {
     })
 }
 
+/// Whether the Windows OpenCL loader (`OpenCL.dll`) is present in `System32`.
+#[cfg(windows)]
+pub fn opencl_loader() -> bool {
+    let root = std::env::var_os("SystemRoot")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+    root.join("System32").join("OpenCL.dll").is_file()
+}
+
 /// Whether the OpenCL loader (`libOpenCL.so.1`, package
 /// `ocl-icd-libopencl1`, which FFmpeg already brings) is installed: OpenVINO
 /// reaches every OpenCL driver through it.
+#[cfg(not(windows))]
 pub fn opencl_loader() -> bool {
     [
         "/usr/lib/x86_64-linux-gnu",

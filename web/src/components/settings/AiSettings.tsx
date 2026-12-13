@@ -174,7 +174,7 @@ function GpuPanel({ kind, active, device, onUseServer, disabled }: { kind: Kind;
       {all === undefined ? (
         <p className="text-xs text-muted">{t('Ce serveur ne signale pas ses cartes graphiques (version plus ancienne).', 'This server does not report its graphics cards (older version).')}</p>
       ) : gpus.length === 0 ? (
-        <p className="text-xs text-muted">{t('Aucune carte graphique visible : machine virtuelle sans carte transmise (passthrough), ou système autre que Linux.', 'No graphics card visible: virtual machine without a passed-through card, or a system other than Linux.')}</p>
+        <p className="text-xs text-muted">{t('Aucune carte graphique visible : machine virtuelle sans carte transmise (passthrough), ou système non pris en charge.', 'No graphics card visible: virtual machine without a passed-through card, or an unsupported system.')}</p>
       ) : (
         <ul className="divide-y divide-line">
           {gpus.map((g) => {

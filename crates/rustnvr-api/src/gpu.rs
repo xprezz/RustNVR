@@ -9,11 +9,15 @@
 //! (would need NVML).
 
 use crate::dto::GpuDto;
+#[cfg(not(windows))]
 use std::collections::HashMap;
+#[cfg(not(windows))]
 use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
 use std::time::Instant;
 
 /// Where the system files are: `/sys`, `/dev`, `/proc` (a fake tree in tests).
+#[cfg(not(windows))]
 #[derive(Clone, Debug)]
 pub(crate) struct Roots {
     pub sys: PathBuf,
@@ -21,6 +25,7 @@ pub(crate) struct Roots {
     pub proc: PathBuf,
 }
 
+#[cfg(not(windows))]
 impl Default for Roots {
     fn default() -> Self {
         Self {
@@ -32,6 +37,7 @@ impl Default for Roots {
 }
 
 /// Files listing the names of PCI devices (Debian / Ubuntu `pci.ids` package).
+#[cfg(not(windows))]
 const PCI_IDS: [&str; 3] = [
     "/usr/share/misc/pci.ids",
     "/usr/share/hwdata/pci.ids",
@@ -65,6 +71,7 @@ fn display_vendor(id: u16) -> &'static str {
 }
 
 /// One card found, before its busy figure.
+#[cfg(not(windows))]
 #[derive(Clone, Debug, PartialEq)]
 struct Found {
     id: String,
@@ -80,15 +87,18 @@ struct Found {
     sys: Option<PathBuf>,
 }
 
+#[cfg(not(windows))]
 fn read_trim(p: &Path) -> Option<String> {
     std::fs::read_to_string(p).ok().map(|s| s.trim().to_owned())
 }
 
+#[cfg(not(windows))]
 fn read_hex(p: &Path) -> Option<u16> {
     let s = read_trim(p)?;
     u16::from_str_radix(s.trim_start_matches("0x"), 16).ok()
 }
 
+#[cfg(not(windows))]
 fn link_name(p: &Path) -> Option<String> {
     std::fs::read_link(p)
         .ok()?
@@ -98,6 +108,7 @@ fn link_name(p: &Path) -> Option<String> {
 
 /// Cards of `/sys/class/drm` (`cardN`, not their connectors), then NVIDIA
 /// cards known only to the NVIDIA driver.
+#[cfg(not(windows))]
 fn discover(roots: &Roots) -> Vec<Found> {
     let mut found = Vec::new();
     let drm = roots.sys.join("class/drm");
@@ -191,6 +202,7 @@ fn discover(roots: &Roots) -> Vec<Found> {
 }
 
 /// Whether this process may open `node` for reading and writing.
+#[cfg(not(windows))]
 fn can_open(node: &Path) -> bool {
     #[cfg(unix)]
     {
@@ -205,6 +217,7 @@ fn can_open(node: &Path) -> bool {
 
 /// `usable`, `not_passed` (the card exists but its device is not in this
 /// container), `no_permission`, or `display_only` (cannot compute).
+#[cfg(not(windows))]
 fn status(f: &Found) -> &'static str {
     if vendor(f.vendor_id).is_none() {
         return "display_only";
@@ -222,6 +235,7 @@ fn status(f: &Found) -> &'static str {
 }
 
 /// Names from a `pci.ids` file: vendor name, and device name if listed.
+#[cfg_attr(windows, allow(dead_code))]
 fn pci_names(ids: &str, vendor_id: u16, device_id: u16) -> (Option<String>, Option<String>) {
     let vendor_key = format!("{vendor_id:04x}  ");
     let device_key = format!("\t{device_id:04x}  ");
@@ -245,6 +259,7 @@ fn pci_names(ids: &str, vendor_id: u16, device_id: u16) -> (Option<String>, Opti
 }
 
 /// Sum and number of the idle-time counters (ms) found in `files`.
+#[cfg(not(windows))]
 fn sum_counters(files: impl Iterator<Item = PathBuf>) -> Option<(u64, u32)> {
     let values: Vec<u64> = files
         .filter_map(|p| read_trim(&p).and_then(|s| s.parse::<u64>().ok()))
@@ -252,6 +267,7 @@ fn sum_counters(files: impl Iterator<Item = PathBuf>) -> Option<(u64, u32)> {
     (!values.is_empty()).then(|| (values.iter().sum(), values.len() as u32))
 }
 
+#[cfg(not(windows))]
 fn subdirs(dir: &Path) -> Vec<PathBuf> {
     std::fs::read_dir(dir)
         .into_iter()
@@ -262,6 +278,7 @@ fn subdirs(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// Idle time of an Intel card: total ms and number of counters.
+#[cfg(not(windows))]
 fn idle_ms(sys: &Path) -> Option<(u64, u32)> {
     // i915: one RC6 counter per GT; older kernels: a single one.
     sum_counters(
@@ -285,15 +302,57 @@ fn idle_ms(sys: &Path) -> Option<(u64, u32)> {
     })
 }
 
+/// Converts Windows `Win32_VideoController` records into [`GpuDto`] entries.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn windows_gpus_to_dto(gpus: &[rustnvr_core::windows_gpu::WindowsGpu]) -> Vec<GpuDto> {
+    gpus.iter()
+        .enumerate()
+        .map(|(i, g)| {
+            let vendor_info = g.vendor_id.and_then(vendor);
+            let vendor_slug = vendor_info.map_or("other", |(v, _)| v);
+            let status = if vendor_info.is_none() {
+                "display_only"
+            } else if g.ok {
+                "usable"
+            } else {
+                "not_passed"
+            };
+            let name = if !g.name.is_empty() {
+                g.name.clone()
+            } else if let (Some(vid), Some(did)) = (g.vendor_id, g.device_id) {
+                let vname = vendor_info
+                    .map(|(_, n)| n)
+                    .unwrap_or_else(|| display_vendor(vid));
+                format!("{vname} ({vid:04x}:{did:04x})")
+            } else {
+                "Adaptateur graphique".to_owned()
+            };
+            GpuDto {
+                id: format!("card{i}"),
+                name,
+                vendor: vendor_slug,
+                driver: g.driver_version.clone(),
+                device: None,
+                status,
+                busy_percent: None,
+            }
+        })
+        .collect()
+}
+
 /// Discovers the cards and measures how busy they are, at each call.
 #[derive(Default)]
 pub(crate) struct GpuSampler {
+    #[cfg(not(windows))]
     roots: Roots,
     /// Previous idle counters per card: when, total idle ms, counters.
+    #[cfg(not(windows))]
     idle: HashMap<String, (Instant, u64, u32)>,
     /// Names already looked up in `pci.ids`.
+    #[cfg(not(windows))]
     names: HashMap<(u16, u16), String>,
     /// Contents of `pci.ids`, read once when a name is needed.
+    #[cfg(not(windows))]
     pci_ids: Option<Option<String>>,
 }
 
@@ -307,6 +366,7 @@ impl GpuSampler {
         }
     }
 
+    #[cfg(not(windows))]
     fn name(&mut self, f: &Found) -> String {
         if let Some(model) = &f.model {
             return model.clone();
@@ -334,6 +394,13 @@ impl GpuSampler {
     }
 
     /// Cards now, with how busy each was since the previous call.
+    #[cfg(windows)]
+    pub(crate) fn sample(&mut self) -> Vec<GpuDto> {
+        windows_gpus_to_dto(rustnvr_core::windows_gpu::gpus())
+    }
+
+    /// Cards now, with how busy each was since the previous call.
+    #[cfg(not(windows))]
     pub(crate) fn sample(&mut self) -> Vec<GpuDto> {
         let now = Instant::now();
         let found = discover(&self.roots);
@@ -520,5 +587,39 @@ mod tests {
             (Some("Intel Corporation".into()), None)
         );
         assert_eq!(pci_names(ids, 0x10de, 0x2504), (None, None));
+    }
+
+    #[test]
+    fn maps_windows_gpus_to_dto() {
+        let raw = rustnvr_core::windows_gpu::parse_video_controllers(
+            "ROOT\\DISPLAY\\0000\tParsec Virtual Display Adapter\t0.45.0.0\tOK\n\
+             PCI\\VEN_8086&DEV_4680\\0\tIntel(R) UHD Graphics 770\t32.0.101.5590\tOK\n\
+             PCI\\VEN_10DE&DEV_2684\\0\tNVIDIA GeForce RTX 4090\t32.0.16.2101\tOK\n\
+             PCI\\VEN_1002&DEV_164E\\0\tAMD Radeon(TM) Graphics\t32.0.21036.18\tError\n",
+        );
+        let dtos = windows_gpus_to_dto(&raw);
+        assert_eq!(dtos.len(), 4);
+        assert_eq!(
+            (dtos[0].id.as_str(), dtos[0].vendor, dtos[0].status),
+            ("card0", "other", "display_only")
+        );
+        assert_eq!(
+            (
+                dtos[1].id.as_str(),
+                dtos[1].vendor,
+                dtos[1].name.as_str(),
+                dtos[1].driver.as_deref(),
+                dtos[1].status
+            ),
+            (
+                "card1",
+                "intel",
+                "Intel(R) UHD Graphics 770",
+                Some("32.0.101.5590"),
+                "usable"
+            )
+        );
+        assert_eq!((dtos[2].vendor, dtos[2].status), ("nvidia", "usable"));
+        assert_eq!((dtos[3].vendor, dtos[3].status), ("amd", "not_passed"));
     }
 }

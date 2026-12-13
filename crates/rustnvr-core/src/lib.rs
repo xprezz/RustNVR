@@ -16,6 +16,7 @@ pub mod rtsp;
 pub mod schedule;
 pub mod secret;
 pub mod usage;
+pub mod windows_gpu;
 
 pub use camera::{CameraId, InvalidCameraId, StreamRole};
 pub use config::{Config, ConfigError};
