@@ -2,8 +2,8 @@
 
 use crate::control::{CameraInput, ControlError, DestinationInput, NvrControl};
 use crate::dto::{
-    CameraDto, CapabilitiesDto, DestinationDto, ErrorBody, ErrorDetail, ProbeDto, ProbedStreamDto,
-    ProbedVideoDto, RecordingDto, StorageDto, SystemDto,
+    BrowseEntryDto, BrowseStorageDto, CameraDto, CapabilitiesDto, DestinationDto, ErrorBody,
+    ErrorDetail, ProbeDto, ProbedStreamDto, ProbedVideoDto, RecordingDto, StorageDto, SystemDto,
 };
 use crate::recordings::{self, MAX_RANGE_MS, parse_segment_name, valid_day};
 use crate::state::ApiState;
@@ -479,6 +479,57 @@ async fn delete_destination(
     after_storage_change(&state).await
 }
 
+impl From<storage::BrowseError> for ApiError {
+    fn from(e: storage::BrowseError) -> Self {
+        match e {
+            storage::BrowseError::Invalid(m) => ApiError::bad_request(m),
+            storage::BrowseError::NotFound(m) => ApiError::not_found(m),
+            storage::BrowseError::Forbidden(m) => {
+                ApiError::new(StatusCode::FORBIDDEN, "forbidden", m)
+            }
+            storage::BrowseError::Conflict(m) => {
+                ApiError::new(StatusCode::CONFLICT, "conflict", m)
+            }
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct BrowseQuery {
+    #[serde(default)]
+    path: Option<String>,
+}
+
+/// `GET /storage/browse?path=`: lists drive roots (when `path` is empty on
+/// Windows) or subdirectories of `path`. Administrators only.
+async fn browse_storage(
+    Query(q): Query<BrowseQuery>,
+) -> Result<Json<BrowseStorageDto>, ApiError> {
+    let dto = tokio::task::spawn_blocking(move || storage::browse(q.path.as_deref()))
+        .await
+        .map_err(|e| ApiError::internal(e.to_string()))??;
+    Ok(Json(dto))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MkdirInput {
+    parent: String,
+    name: String,
+}
+
+/// `POST /storage/browse/mkdir`: creates a single subfolder inside `parent`.
+/// Administrators only.
+async fn mkdir_storage(
+    Json(input): Json<MkdirInput>,
+) -> Result<(StatusCode, Json<BrowseEntryDto>), ApiError> {
+    let entry =
+        tokio::task::spawn_blocking(move || storage::create_directory(&input.parent, &input.name))
+            .await
+            .map_err(|e| ApiError::internal(e.to_string()))??;
+    Ok((StatusCode::CREATED, Json(entry)))
+}
+
 /// Serves a segment file, with Range support for seeking in `<video>`.
 async fn recording_file(
     State(state): State<Arc<ApiState>>,
@@ -629,6 +680,8 @@ pub fn router(state: Arc<ApiState>, static_dir: &FsPath) -> Router {
         .route("/cameras/{id}/live", get(live::handler))
         .route("/cameras/{id}/live/webrtc", post(live::webrtc))
         .route("/storage", get(storage))
+        .route("/storage/browse", get(browse_storage))
+        .route("/storage/browse/mkdir", post(mkdir_storage))
         .route(
             "/recordings/{dest}/{camera}/{day}/{file}",
             get(recording_file).delete(crate::deletion::delete_recording),

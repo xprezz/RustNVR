@@ -676,6 +676,21 @@ export interface Disk {
   free_bytes: number
 }
 
+export interface BrowseEntry {
+  name: string
+  path: string
+  kind: 'drive' | 'directory'
+  disk: Disk | null
+}
+
+export interface BrowseStorage {
+  path: string | null
+  parent: string | null
+  can_go_up: boolean
+  platform: 'windows' | 'unix'
+  entries: BrowseEntry[]
+}
+
 export interface CameraStorage {
   camera: string
   bytes: number

@@ -507,7 +507,7 @@ pub struct ProbedVideoDto {
 }
 
 /// Disk holding the recordings.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct DiskDto {
     /// Capacity.
     pub total_bytes: u64,
@@ -616,6 +616,35 @@ pub struct StorageDto {
     pub retention_configured: bool,
     /// When these figures were computed (they are cached for 30 s).
     pub computed_at_ms: i64,
+}
+
+/// One drive root or subdirectory returned by `GET /api/v1/storage/browse`.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct BrowseEntryDto {
+    /// Display name (e.g. `C:\` or `Recordings`).
+    pub name: String,
+    /// Absolute path of this drive or directory.
+    pub path: String,
+    /// `"drive"` for drive/mount roots, `"directory"` for subdirectories.
+    pub kind: &'static str,
+    /// Disk capacity and free space when known (typically on drive roots).
+    pub disk: Option<DiskDto>,
+}
+
+/// Directory listing returned by `GET /api/v1/storage/browse`.
+#[derive(Clone, Debug, Serialize)]
+pub struct BrowseStorageDto {
+    /// Current browsed path, or `None` when listing top-level Windows drives.
+    pub path: Option<String>,
+    /// Parent directory path for upward navigation, or `None` at a root.
+    pub parent: Option<String>,
+    /// Whether upward navigation is possible (including from a Windows drive
+    /// root such as `C:\` back to the drive list).
+    pub can_go_up: bool,
+    /// Server OS family: `"windows"` or `"unix"`.
+    pub platform: &'static str,
+    /// Available drive roots or subdirectories, sorted by name.
+    pub entries: Vec<BrowseEntryDto>,
 }
 
 /// One finished recording segment.

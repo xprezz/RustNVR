@@ -599,3 +599,71 @@ async fn probe_rejects_invalid_urls_and_reports_unreachable_cameras() {
     assert_eq!(body["error"]["code"], "probe_failed");
     assert!(!body.to_string().contains("secret"));
 }
+
+#[tokio::test]
+async fn storage_browse_and_mkdir_api() {
+    let (app, f) = app(None, false);
+
+    // Omitted path returns roots (drives on Windows, `/` on Unix).
+    let (status, _, body) = get(&app, "/api/v1/storage/browse", &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    let roots = json(&body);
+    assert!(roots["entries"].is_array());
+    #[cfg(windows)]
+    {
+        assert_eq!(roots["platform"], "windows");
+        assert!(roots["path"].is_null());
+        assert_eq!(roots["can_go_up"], false);
+        assert!(!roots["entries"].as_array().unwrap().is_empty());
+    }
+
+    // Browse a specific temp directory.
+    let target_dir = f.root.clone();
+    let encoded: String = target_dir
+        .display()
+        .to_string()
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    let (status, _, body) = get(&app, &format!("/api/v1/storage/browse?path={encoded}"), &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    let listing = json(&body);
+    assert_eq!(listing["can_go_up"], true);
+    let entries = listing["entries"].as_array().unwrap();
+    assert!(entries.iter().any(|e| e["name"] == "cam"));
+
+    // Traversal rejected with 400.
+    let (status, _, _) = get(&app, "/api/v1/storage/browse?path=..%2Fetc", &[]).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Create subfolder via POST /storage/browse/mkdir.
+    let mkdir_body = serde_json::json!({
+        "parent": target_dir.display().to_string(),
+        "name": "new-archive",
+    })
+    .to_string();
+    let (status, created) = send_json(&app, "POST", "/api/v1/storage/browse/mkdir", &mkdir_body).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(created["name"], "new-archive");
+    assert!(target_dir.join("new-archive").is_dir());
+
+    // Duplicate returns 409 Conflict.
+    let (status, _) = send_json(&app, "POST", "/api/v1/storage/browse/mkdir", &mkdir_body).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn storage_browse_requires_auth() {
+    let (app, _) = app(Some(("admin", "secret")), false);
+    let (status, _, _) = get(&app, "/api/v1/storage/browse", &[]).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let cred = format!("Basic {}", B64.encode("admin:secret"));
+    let (status, _, _) = get(&app, "/api/v1/storage/browse", &[("authorization", cred)]).await;
+    assert_eq!(status, StatusCode::OK);
+}
+

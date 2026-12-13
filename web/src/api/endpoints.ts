@@ -12,6 +12,8 @@ import type {
   BackupPreview,
   Bookmark,
   BackupRestored,
+  BrowseEntry,
+  BrowseStorage,
   CaptureDay,
   CapturePicture,
   ReplayResult,
@@ -82,6 +84,10 @@ export const updateDestination = (id: string, input: DestinationInput) =>
   apiSend<Destination[]>('PUT', `/storage/destinations/${encodeURIComponent(id)}`, input, 60_000)
 export const deleteDestination = (id: string) =>
   apiSend<Destination[]>('DELETE', `/storage/destinations/${encodeURIComponent(id)}`, undefined, 20_000)
+export const browseStorage = (path?: string | null) =>
+  apiGet<BrowseStorage>(path ? `/storage/browse?path=${encodeURIComponent(path)}` : '/storage/browse', 20_000)
+export const mkdirStorage = (parent: string, name: string) =>
+  apiSend<BrowseEntry>('POST', '/storage/browse/mkdir', { parent, name }, 20_000)
 
 export const getStorage = () => apiGet<Storage>('/storage', 20_000)
 export const getRecordings = (id: string, fromMs: number, toMs: number, signal?: AbortSignal) =>

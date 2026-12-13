@@ -523,6 +523,7 @@ fn admin_only_read(path: &str) -> bool {
         "/api/v1/settings"
             | "/api/v1/mqtt"
             | "/api/v1/storage/destinations"
+            | "/api/v1/storage/browse"
             | "/api/v1/devices/video"
             | "/api/v1/audit"
     )
