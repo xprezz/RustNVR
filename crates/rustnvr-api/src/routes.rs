@@ -227,8 +227,8 @@ async fn run_probe(
     );
     let report = probe(&target, &opts, true).await.map_err(|e| {
         let message = match e.status_code() {
-            Some(401) => "la caméra refuse l'identifiant ou le mot de passe (401)".to_owned(),
-            Some(404) => "chemin RTSP inconnu de la caméra (404)".to_owned(),
+            Some(401) => "camera rejected username or password (401)".to_owned(),
+            Some(404) => "unknown RTSP path on camera (404)".to_owned(),
             _ => e.summary(),
         };
         ApiError::new(StatusCode::BAD_GATEWAY, "probe_failed", message)

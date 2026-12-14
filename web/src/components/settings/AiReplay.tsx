@@ -17,7 +17,7 @@ function describe(found: DetectedObject[], kept: string[]): string {
   return found
     .map((o) => {
       const plate = o.plate ? ` (${o.plate}${o.plate_owner ? ` · ${o.plate_owner}` : ''})` : ''
-      return `${objectLabel(o.label)} ${Math.round(o.score * 100)} %${plate}${kept.includes(o.label) ? '' : t(' (ne compte pas)', ' (does not count)')}`
+      return `${objectLabel(o.label)} ${t(`${Math.round(o.score * 100)} %`, `${Math.round(o.score * 100)}%`)}${plate}${kept.includes(o.label) ? '' : t(' (ne compte pas)', ' (filtered out)')}`
     })
     .join(', ')
 }
@@ -90,17 +90,17 @@ export function AiReplay({ active }: { active: boolean }) {
 
   return (
     <div className="space-y-3 rounded-md border border-line p-4">
-      <h3 className="text-sm font-medium">{t('Rejouer l’IA sur les images gardées', 'Replay the AI on the kept pictures')}</h3>
+      <h3 className="text-sm font-medium">{t('Rejouer l’IA sur les images gardées', 'Replay AI on saved images')}</h3>
       <p className="text-xs text-muted">
         {t(
           'Analyse de nouveau les images d’une journée avec les réglages actuels (modèle, score minimal, objets, zones, lignes), et montre ce qui change : utile pour essayer un autre modèle ou un autre seuil sur de vraies images. 200 images au plus par rejeu.',
-          'Analyses the pictures of a day again with the current settings (model, minimum score, objects, zones, lines), and shows what changes: useful to try another model or threshold on real pictures. 200 pictures at most per replay.',
+          'Re-analyzes a day\'s saved images with the current settings (model, minimum score, objects, zones, lines) and highlights what changed—useful for testing a different model or threshold on real frames. Up to 200 images per replay.',
         )}
       </p>
       {days.error ? (
         <p className="text-sm text-err">{describeError(days.error)}</p>
       ) : list.length === 0 ? (
-        <p className="text-sm text-muted">{days.loading ? t('Chargement…', 'Loading…') : t('Aucune image gardée : cochez « Garder les images analysées » ci-dessus, puis attendez quelques événements.', 'No kept picture: tick « Keep the analysed pictures » above, then wait for a few events.')}</p>
+        <p className="text-sm text-muted">{days.loading ? t('Chargement…', 'Loading…') : t('Aucune image gardée : cochez « Garder les images analysées » ci-dessus, puis attendez quelques événements.', 'No saved images: check "Keep analyzed images" above, then wait for a few events.')}</p>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-sm">
@@ -108,41 +108,41 @@ export function AiReplay({ active }: { active: boolean }) {
             <select className="mt-1 block h-9 rounded-md border border-line bg-bg-2 px-2 text-sm" value={selected ? `${selected.camera}/${selected.day}` : ''} onChange={(e) => setChosen(e.target.value)}>
               {list.map((d) => (
                 <option key={`${d.camera}/${d.day}`} value={`${d.camera}/${d.day}`}>
-                  {name(d.camera)} · {d.day} · {d.count} {t('images', 'pictures')} · {formatBytes(d.bytes)}
+                  {name(d.camera)} · {d.day} · {d.count} {t('images', 'images')} · {formatBytes(d.bytes)}
                 </option>
               ))}
             </select>
           </label>
           <Button variant="primary" icon={<Play className="size-4" />} disabledReason={!active ? t('Reconnaissance d’objets arrêtée.', 'Object recognition off.') : blocked} onClick={() => void run()}>
-            {t('Rejouer l’IA', 'Replay the AI')}
+            {t('Rejouer l’IA', 'Replay AI')}
           </Button>
           <Button icon={<Trash2 className="size-4" />} disabledReason={blocked} onClick={() => void remove()}>
             {t('Supprimer cette journée', 'Delete this day')}
           </Button>
         </div>
       )}
-      {busy && <p className="text-xs text-muted">{t('Analyse en cours : environ 0,05 s par image avec le modèle intégré, 0,5 s avec CodeProject.AI sur processeur.', 'Analysing: about 0.05 s per picture with the built-in model, 0.5 s with CodeProject.AI on a processor.')}</p>}
+      {busy && <p className="text-xs text-muted">{t('Analyse en cours : environ 0,05 s par image avec le modèle intégré, 0,5 s avec CodeProject.AI sur processeur.', 'Analyzing: about 0.05 s per image with the built-in model, 0.5 s with CodeProject.AI on CPU.')}</p>}
       {error && <p className="text-sm text-err">{error}</p>}
       {result && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span>
-              {t(`${result.r.pictures.length} images rejouées (${result.r.provider}) : `, `${result.r.pictures.length} pictures replayed (${result.r.provider}): `)}
+              {t(`${result.r.pictures.length} images rejouées (${result.r.provider}) : `, `${result.r.pictures.length} images replayed (${result.r.provider}): `)}
               <span className={result.r.changed > 0 ? 'font-semibold text-warn' : 'text-ok'}>
                 {result.r.changed > 0 ? t(`${result.r.changed} différente(s)`, `${result.r.changed} different`) : t('aucune différence', 'no difference')}
               </span>
-              {result.r.skipped > 0 && t(` · ${result.r.skipped} non rejouées (limite de 200)`, ` · ${result.r.skipped} not replayed (limit of 200)`)}
+              {result.r.skipped > 0 && t(` · ${result.r.skipped} non rejouées (limite de 200)`, ` · ${result.r.skipped} skipped (200 limit)`)}
             </span>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" className="size-4 accent-accent" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} />
-              {t('Seulement les différences', 'Only the differences')}
+              {t('Seulement les différences', 'Only differences')}
             </label>
           </div>
-          <p className="text-xs text-muted">{t('Cadres pointillés : trouvés à l’époque ; cadres pleins : trouvés maintenant.', 'Dashed boxes: found then; solid boxes: found now.')}</p>
+          <p className="text-xs text-muted">{t('Cadres pointillés : trouvés à l’époque ; cadres pleins : trouvés maintenant.', 'Dashed boxes: detected originally; solid boxes: detected now.')}</p>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((p) => {
               const b = p.before
-              const source = b.line ? t(`Ligne « ${b.line} »`, `Line « ${b.line} »`) : b.event ? t(`Événement ${b.event} · image ${b.picture ?? 1}`, `Event ${b.event} · picture ${b.picture ?? 1}`) : t('Essai', 'Test')
+              const source = b.line ? t(`Ligne « ${b.line} »`, `Line "${b.line}"`) : b.event ? t(`Événement ${b.event} · image ${b.picture ?? 1}`, `Event ${b.event} · image ${b.picture ?? 1}`) : t('Essai', 'Test')
               return (
                 <li key={b.file} className={`overflow-hidden rounded-md border ${p.changed ? 'border-warn' : 'border-line'}`}>
                   <div className="relative aspect-video bg-bg-2">

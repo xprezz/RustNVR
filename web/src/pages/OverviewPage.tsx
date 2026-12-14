@@ -173,7 +173,7 @@ function RecentEvents({ cameras }: { cameras: Camera[] }) {
       ) : !events.data ? (
         <LoadingState compact />
       ) : events.data.length === 0 ? (
-        <EmptyState title={t('Aucun événement sur 24 h', 'No event in 24 h')}>{t("Activez la détection dans l'onglet « Détection » d'une caméra.", "Turn detection on in the « Detection » tab of a camera.")}</EmptyState>
+        <EmptyState title={t('Aucun événement sur 24 h', 'No events in 24 h')}>{t("Activez la détection dans l'onglet « Détection » d'une caméra.", 'Enable detection in a camera\'s "Detection" tab.')}</EmptyState>
       ) : (
         <ul className="divide-y divide-line overflow-y-auto xl:max-h-[420px]">
           {events.data.slice(0, 8).map((e) => (

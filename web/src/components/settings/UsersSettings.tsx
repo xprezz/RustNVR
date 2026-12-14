@@ -74,12 +74,12 @@ function CameraRights({ user, busy, onSave, onCancel }: { user: UserAccount; bus
         </label>
         <label className="flex items-center gap-2">
           <input type="radio" name={`rights-${user.username}`} checked={!all} onChange={() => setAll(false)} />
-          {t('Seulement celles cochées', 'Only the ticked ones')}
+          {t('Seulement celles cochées', 'Only selected cameras')}
         </label>
       </div>
       {!all && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
-          {cameras.length === 0 && <span className="text-muted">{t('Aucune caméra configurée.', 'No camera configured.')}</span>}
+          {cameras.length === 0 && <span className="text-muted">{t('Aucune caméra configurée.', 'No cameras configured.')}</span>}
           {cameras.map((c) => (
             <label key={c.id} className="flex items-center gap-2">
               <input type="checkbox" checked={kept.includes(c.id)} onChange={() => toggle(c.id)} />
@@ -88,7 +88,7 @@ function CameraRights({ user, busy, onSave, onCancel }: { user: UserAccount; bus
           ))}
         </div>
       )}
-      {!all && kept.length === 0 && <p className="text-xs text-warn">{t('Aucune caméra cochée : ce compte ne verra rien.', 'No camera ticked: this account will see nothing.')}</p>}
+      {!all && kept.length === 0 && <p className="text-xs text-warn">{t('Aucune caméra cochée : ce compte ne verra rien.', 'No cameras selected: this account will not see anything.')}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="primary" disabledReason={busy ? t('Enregistrement…', 'Saving…') : null} onClick={() => onSave(all ? null : kept)}>
           {t('Enregistrer', 'Save')}
@@ -100,7 +100,7 @@ function CameraRights({ user, busy, onSave, onCancel }: { user: UserAccount; bus
       <p className="text-xs text-muted">
         {t(
           "Les autres caméras n'existent pas pour ce compte : ni direct, ni enregistrements, ni événements, ni images. Appliqué tout de suite, sans reconnexion.",
-          'The other cameras do not exist for this account: no live view, recordings, events or pictures. Applied at once, without signing in again.',
+          'Other cameras are completely hidden from this account: no live view, recordings, events, or images. Applied immediately without signing in again.',
         )}
       </p>
     </div>

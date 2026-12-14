@@ -183,10 +183,10 @@ export function OwnTokens() {
       <p className="max-w-2xl text-xs text-muted">
         {t(
           'Pour un script, une tablette ou Home Assistant, sans donner votre mot de passe : en-tête « Authorization: Bearer <jeton> », ou le jeton comme mot de passe (HTTP Basic, avec votre identifiant). Un jeton ne peut pas gérer les comptes ni les jetons.',
-          'For a script, a tablet or Home Assistant, without giving your password: header « Authorization: Bearer <token> », or the token as the password (HTTP Basic, with your username). A token cannot manage accounts or tokens.',
+          'For a script, tablet, or Home Assistant, without sharing your password: use the "Authorization: Bearer <token>" header, or pass the token as the password (HTTP Basic, with your username). A token cannot manage accounts or tokens.',
         )}
       </p>
-      {created?.token && <ShownOnce text={created.token} label={t(`Jeton « ${created.name} » : copiez-le maintenant, il ne sera plus affiché.`, `Token « ${created.name} »: copy it now, it will not be shown again.`)} />}
+      {created?.token && <ShownOnce text={created.token} label={t(`Jeton « ${created.name} » : copiez-le maintenant, il ne sera plus affiché.`, `Token "${created.name}": copy it now, it will not be shown again.`)} />}
       {list.data.length > 0 && (
         <ul className="divide-y divide-line rounded-md border border-line">
           {list.data.map((tok) => (

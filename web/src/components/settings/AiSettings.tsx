@@ -113,7 +113,7 @@ function problems(f: Form): string | null {
   if (f.kind === 'onnx' && !f.model.trim()) return t('Indiquez le fichier du modèle.', 'Enter the model file.')
   if (f.kind === 'edgetpu' && !f.coralModel.trim()) return t('Indiquez le fichier du modèle du Coral.', 'Enter the model file of the Coral.')
   if (f.kind === 'http' && !/^https?:\/\/.+/.test(f.url.trim())) return t('Adresse du serveur : http://… ou https://…', 'Server address: http://… or https://…')
-  if (!int(f.maxPictures, 1, 20)) return t('Images par événement : entre 1 et 20.', 'Pictures per event: between 1 and 20.')
+  if (!int(f.maxPictures, 1, 20)) return t('Images par événement : entre 1 et 20.', 'Images per event: between 1 and 20.')
   if (!int(f.interval, 1, 60)) return t('Intervalle : entre 1 et 60 s.', 'Interval: between 1 and 60 s.')
   if (!int(f.timeout, 1, 120)) return t('Délai maximal : entre 1 et 120 s.', 'Timeout: between 1 and 120 s.')
   return null
@@ -197,25 +197,25 @@ function GpuPanel({ kind, active, device, onUseServer, disabled }: { kind: Kind;
       )}
       {kind === 'edgetpu' ? (
         <p className="text-xs text-muted">
-          {t('Avec le Coral, l’IA ne passe pas par la carte graphique : elle reste libre pour les conversions vidéo (direct H.265 dans un navigateur, relecture, exports), réglage « Convertir sur la carte graphique quand c’est possible » de Paramètres → Réseau. Une puce graphique Intel peut aussi faire l’IA à la place du Coral (« Intégrée », réglage « Calcul »), plus lentement mais avec les modèles YOLOX, plus précis.', 'With the Coral, the AI does not use the graphics card: it stays free for video conversions (H.265 live view in a browser, playback, exports), setting « Convert on the graphics card when possible » in Settings → Network. An Intel graphics chip can also run the AI instead of the Coral (« Built-in », « Computing » setting), slower but with the YOLOX models, more accurate.')}
+          {t('Avec le Coral, l’IA ne passe pas par la carte graphique : elle reste libre pour les conversions vidéo (direct H.265 dans un navigateur, relecture, exports), réglage « Convertir sur la carte graphique quand c’est possible » de Paramètres → Réseau. Une puce graphique Intel peut aussi faire l’IA à la place du Coral (« Intégrée », réglage « Calcul »), plus lentement mais avec les modèles YOLOX, plus précis.', 'With Coral, AI does not use the GPU, keeping it free for video transcoding (H.265 live view in browsers, playback, exports — see "Convert on GPU when possible" in Settings → Network). An Intel GPU can also run AI instead of Coral ("Built-in", "Compute" setting): slower, but with more accurate YOLOX models.')}
         </p>
       ) : (
       <p className="text-xs text-muted">
-        {t('La reconnaissance intégrée calcule sur le processeur, ou sur la puce graphique d’un processeur Intel avec OpenVINO (choix « Calcul » plus bas). Pour une carte NVIDIA, il reste pour l’instant CodeProject.AI, qui n’est plus mis à jour depuis décembre 2024.', 'The built-in recognition computes on the processor, or on the graphics chip of an Intel processor with OpenVINO (« Computing » choice below). For an NVIDIA card, CodeProject.AI remains for now, no longer updated since December 2024.')}
+        {t('La reconnaissance intégrée calcule sur le processeur, ou sur la puce graphique d’un processeur Intel avec OpenVINO (choix « Calcul » plus bas). Pour une carte NVIDIA, il reste pour l’instant CodeProject.AI, qui n’est plus mis à jour depuis décembre 2024.', 'Built-in recognition runs on the CPU, or on an Intel integrated GPU via OpenVINO ("Compute" option below). For an NVIDIA GPU, CodeProject.AI is still available, though it has not been updated since December 2024.')}
       </p>
       )}
       {kind === 'http' && serverRunning && device && (
         <p className="text-xs">
           {t('Dernière analyse de CodeProject.AI : ', 'Last CodeProject.AI analysis: ')}
           <span className={onGpu ? 'font-medium text-ok' : 'font-medium'}>{device}</span>
-          {!onGpu && t(' — vérifiez dans CodeProject.AI que le module de détection utilise la carte graphique.', ' — check in CodeProject.AI that the detection module uses the graphics card.')}
+          {!onGpu && t(' — vérifiez dans CodeProject.AI que le module de détection utilise la carte graphique.', ' — check in CodeProject.AI that the detection module uses the GPU.')}
         </p>
       )}
       {kind === 'http' && serverRunning && !device && (
-        <p className="text-xs text-muted">{t('Où CodeProject.AI calcule (CPU ou GPU) s’affichera après sa première analyse (bouton « Analyser » plus bas).', 'Where CodeProject.AI computes (CPU or GPU) will show after its first analysis (« Analyse » button below).')}</p>
+        <p className="text-xs text-muted">{t('Où CodeProject.AI calcule (CPU ou GPU) s’affichera après sa première analyse (bouton « Analyser » plus bas).', 'Where CodeProject.AI runs (CPU or GPU) will appear after its first analysis ("Analyze" button below).')}</p>
       )}
       {kind === 'http' && !serverRunning && (
-        <p className="text-xs text-warn">{t('CodeProject.AI n’est pas encore le fournisseur actif : indiquez l’adresse d’un serveur CodeProject.AI qui fonctionne, puis « Enregistrer et appliquer ».', 'CodeProject.AI is not the running provider yet: enter the address of a working CodeProject.AI server, then « Save and apply ».')}</p>
+        <p className="text-xs text-warn">{t('CodeProject.AI n’est pas encore le fournisseur actif : indiquez l’adresse d’un serveur CodeProject.AI qui fonctionne, puis « Enregistrer et appliquer ».', 'CodeProject.AI is not the active provider yet: enter the address of a working CodeProject.AI server, then click "Save and apply".')}</p>
       )}
       {kind !== 'http' && kind !== 'edgetpu' && (
         <Button size="sm" icon={<Gpu className="size-3.5" />} disabledReason={disabled ? t('Lecture seule', 'Read only') : null} onClick={onUseServer}>
@@ -258,7 +258,7 @@ function ObjectChoice({ value, onChange, disabled }: { value: string[]; onChange
       </button>
       {others && <div className="flex flex-wrap gap-1.5">{OTHER_OBJECTS.map(chip)}</div>}
       <p className="text-xs text-muted">
-        {value.length === 0 ? t('Aucun objet coché : tous les objets reconnus sont gardés.', 'No object ticked: every recognized object is kept.') : t(`${value.length} objet(s) gardé(s). Chaque caméra peut en garder une partie (onglet Détection).`, `${value.length} object(s) kept. Each camera can keep some of them (Detection tab).`)}
+        {value.length === 0 ? t('Aucun objet coché : tous les objets reconnus sont gardés.', 'None selected: all recognized objects are kept.') : t(`${value.length} objet(s) gardé(s). Chaque caméra peut en garder une partie (onglet Détection).`, `${value.length} object(s) kept. Each camera can select a subset in its Detection tab.`)}
       </p>
     </div>
   )
@@ -280,7 +280,7 @@ function CoralPanel({ v, device, disabled, onDevice }: { v: AiView; device: stri
       ) : (
         <p className="text-xs text-warn">
           {v.edgetpu_runtime_error}
-          {t(' — TensorFlow Lite et libedgetpu sont livrés avec l’archive Debian / Proxmox et l’image Docker ; installé autrement : voir docs/AI.md, « Google Coral ».', ' — TensorFlow Lite and libedgetpu ship with the Debian / Proxmox archive and the Docker image; installed another way: see docs/AI.md, « Google Coral ».')}
+          {t(' — TensorFlow Lite et libedgetpu sont livrés avec l’archive Debian / Proxmox et l’image Docker ; installé autrement : voir docs/AI.md, « Google Coral ».', ' — TensorFlow Lite and libedgetpu ship with the Debian / Proxmox archive and the Docker image; if installed another way, see docs/AI.md, "Google Coral".')}
         </p>
       )}
       {corals.length === 0 ? (
@@ -352,31 +352,31 @@ function ComputeChoice({ v, device, disabled, onChange, onDownloaded }: { v: AiV
         : t(`Télécharger OpenVINO (${size})`, `Download OpenVINO (${size})`)
   return (
     <fieldset className="max-w-xl space-y-2 rounded-md border border-line p-3 text-sm" disabled={disabled}>
-      <legend className="px-1 font-medium">{t('Calcul', 'Computing')}</legend>
+      <legend className="px-1 font-medium">{t('Calcul', 'Compute')}</legend>
       <label className="flex items-start gap-2">
         <input type="radio" name="ai-device" className="mt-1 accent-accent" checked={auto} onChange={() => onChange('auto')} />
         <span>
           {t('Automatique (conseillé)', 'Automatic (recommended)')}
-          <span className="block text-xs text-muted">{t('Une carte NVIDIA (CUDA téléchargé ci-dessous), sinon la puce graphique Intel (6e génération et plus, OpenVINO téléchargé ci-dessous), dès qu’elle est prête : plus rapide, et le processeur reste libre. Sinon, ou si la carte ne répond plus, le processeur.', 'An NVIDIA card (CUDA downloaded below), else the Intel graphics chip (6th generation and later, OpenVINO downloaded below), as soon as it is ready: faster, and the processor stays free. Otherwise, or if the card stops answering, the processor.')}</span>
+          <span className="block text-xs text-muted">{t('Une carte NVIDIA (CUDA téléchargé ci-dessous), sinon la puce graphique Intel (6e génération et plus, OpenVINO téléchargé ci-dessous), dès qu’elle est prête : plus rapide, et le processeur reste libre. Sinon, ou si la carte ne répond plus, le processeur.', 'Uses an NVIDIA GPU (CUDA downloaded below), or an Intel GPU (6th gen and later, OpenVINO downloaded below) once ready: faster and keeps the CPU free. Falls back to CPU otherwise or if the GPU stops responding.')}</span>
         </span>
       </label>
       <label className="flex items-start gap-2">
         <input type="radio" name="ai-device" className="mt-1 accent-accent" checked={device === 'cpu'} onChange={() => onChange('cpu')} />
         <span>
-          {t('Processeur seulement', 'Processor only')}
-          <span className="block text-xs text-muted">{t('Par exemple pour laisser la puce aux conversions vidéo.', 'For instance to leave the chip to the video conversions.')}</span>
+          {t('Processeur seulement', 'CPU only')}
+          <span className="block text-xs text-muted">{t('Par exemple pour laisser la puce aux conversions vidéo.', 'For example, to reserve the GPU for video transcoding.')}</span>
         </span>
       </label>
       {offer && (
         <div className="space-y-1 rounded-md bg-bg-2 p-2">
-          {update && <p className="text-xs text-warn">{t('Une version plus récente d’OpenVINO ou du pilote Intel accompagne cette version de RustNVR ; l’ancienne continue de servir en attendant.', 'A newer OpenVINO or Intel driver comes with this version of RustNVR; the older one keeps working meanwhile.')}</p>}
+          {update && <p className="text-xs text-warn">{t('Une version plus récente d’OpenVINO ou du pilote Intel accompagne cette version de RustNVR ; l’ancienne continue de servir en attendant.', 'A newer OpenVINO or Intel driver is available for this version of RustNVR; the older one continues to work in the meantime.')}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" icon={<Download className="size-3.5" />} disabledReason={disabled ? t('Lecture seule', 'Read only') : busy ? t('Téléchargement en cours…', 'Downloading…') : null} onClick={() => void download()}>
               {label}
             </Button>
           </div>
           <p className="text-xs text-muted">{ov.hint}</p>
-          <p className="text-xs text-muted">{t('Licence ', 'Licence ')}{ov.license}{withDriver || update ? t(' · paquets officiels d’Intel et Microsoft (PyPI) et d’Intel (GitHub), vérifiés par leur empreinte SHA-256, rangés dans le dossier de données : rien n’est installé dans le système.', ' · official packages of Intel and Microsoft (PyPI) and of Intel (GitHub), checked by their SHA-256 fingerprint, kept in the data folder: nothing is installed in the system.') : t(' · paquet officiel d’Intel et Microsoft (PyPI), vérifié par son empreinte SHA-256.', ' · official package of Intel and Microsoft (PyPI), checked by its SHA-256 fingerprint.')}</p>
+          <p className="text-xs text-muted">{t('Licence ', 'License ')}{ov.license}{withDriver || update ? t(' · paquets officiels d’Intel et Microsoft (PyPI) et d’Intel (GitHub), vérifiés par leur empreinte SHA-256, rangés dans le dossier de données : rien n’est installé dans le système.', ' · official packages from Intel and Microsoft (PyPI) and Intel (GitHub), verified by SHA-256 checksum, stored in the data folder (nothing is installed system-wide).') : t(' · paquet officiel d’Intel et Microsoft (PyPI), vérifié par son empreinte SHA-256.', ' · official package from Intel and Microsoft (PyPI), verified by SHA-256 checksum.')}</p>
         </div>
       )}
       {auto && !v.cuda?.downloaded && <ChipState chip={chip} asked={ov.downloaded} />}
@@ -418,7 +418,7 @@ function CudaOffer({ v, disabled, onDownloaded }: { v: AiView; disabled: boolean
             {busy ? t('Téléchargement… (plusieurs minutes)', 'Downloading… (several minutes)') : update ? t(`Mettre à jour CUDA (${size})`, `Update CUDA (${size})`) : t(`Télécharger CUDA (${size})`, `Download CUDA (${size})`)}
           </Button>
           <p className="text-xs text-muted">{cuda.hint}</p>
-          <p className="text-xs text-muted">{t('Licence ', 'Licence ')}{cuda.license}{t(' · paquets officiels de Microsoft et NVIDIA (PyPI), vérifiés par leur empreinte SHA-256, rangés dans le dossier de données : rien n’est installé dans le système.', ' · official packages of Microsoft and NVIDIA (PyPI), checked by their SHA-256 fingerprint, kept in the data folder: nothing is installed in the system.')}</p>
+          <p className="text-xs text-muted">{t('Licence ', 'License ')}{cuda.license}{t(' · paquets officiels de Microsoft et NVIDIA (PyPI), vérifiés par leur empreinte SHA-256, rangés dans le dossier de données : rien n’est installé dans le système.', ' · official packages from Microsoft and NVIDIA (PyPI), verified by SHA-256 checksum, stored in the data folder (nothing is installed system-wide).')}</p>
         </>
       )}
       <CardState card={card} asked={cuda.downloaded} />
@@ -464,7 +464,7 @@ function ModelPicker({ models, current, disabled, onDownloaded, onUse }: { model
       const r = await downloadAiModel(m.id)
       onDownloaded(r)
       onUse(r.path)
-      setDone(t(`${r.name} téléchargé et vérifié. Cliquez sur « Enregistrer » pour l’utiliser.`, `${r.name} downloaded and checked. Click « Save » to use it.`))
+      setDone(t(`${r.name} téléchargé et vérifié. Cliquez sur « Enregistrer » pour l’utiliser.`, `${r.name} downloaded and verified. Click "Save" to use it.`))
     } catch (e) {
       setError(describeError(e))
     } finally {
@@ -506,12 +506,12 @@ function ModelPicker({ models, current, disabled, onDownloaded, onUse }: { model
       </div>
       <p className="text-xs text-muted">{m.hint}</p>
       <p className="text-xs text-muted">
-        {t('Licence ', 'Licence ')}{m.license}
-        {m.downloaded ? t(` · sur le serveur : ${m.path}`, ` · on the server: ${m.path}`) : ''}
+        {t('Licence ', 'License ')}{m.license}
+        {m.downloaded ? t(` · sur le serveur : ${m.path}`, ` · on server: ${m.path}`) : ''}
       </p>
       {done && <p className="text-xs text-ok">{done}</p>}
       {error && <p className="text-xs text-err">{error}</p>}
-      <p className="text-xs text-muted">{t('Téléchargé par le serveur depuis la publication officielle du modèle (Internet nécessaire), puis vérifié par son empreinte SHA-256 avant d’être utilisé. Temps mesurés sur un cœur de processeur de bureau ; l’analyse n’a lieu que sur les images des mouvements détectés.', 'Downloaded by the server from the official release of the model (Internet needed), then checked by its SHA-256 fingerprint before use. Times measured on one core of a desktop processor; analysis only runs on the pictures of detected motion.')}</p>
+      <p className="text-xs text-muted">{t('Téléchargé par le serveur depuis la publication officielle du modèle (Internet nécessaire), puis vérifié par son empreinte SHA-256 avant d’être utilisé. Temps mesurés sur un cœur de processeur de bureau ; l’analyse n’a lieu que sur les images des mouvements détectés.', 'Downloaded by the server from the official model release (internet required) and verified by SHA-256 checksum before use. Times measured on one desktop CPU core; analysis only runs on frames from detected motion.')}</p>
     </div>
   )
 }
@@ -522,7 +522,7 @@ function KnownPlates({ value, disabled, onChange }: { value: KnownPlate[]; disab
   return (
     <div className="space-y-2">
       <p className="font-medium">{t('Plaques connues', 'Known plates')}</p>
-      <p className="text-xs text-muted">{t('Une plaque lue qui en fait partie s’affiche avec son nom (« AB-123-CD (Paul) »), dans l’événement, MQTT et les notifications.', 'A plate read that is one of them shows with its name (« AB-123-CD (Paul) »), in the event, MQTT and the notifications.')}</p>
+      <p className="text-xs text-muted">{t('Une plaque lue qui en fait partie s’affiche avec son nom (« AB-123-CD (Paul) »), dans l’événement, MQTT et les notifications.', 'A recognized plate matching this list is displayed with its name (e.g., "AB-123-CD (Paul)") in events, MQTT, and notifications.')}</p>
       {value.map((k, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2">
           <input aria-label={t('Plaque', 'Plate')} className="h-9 w-36 rounded-md border border-line bg-bg-2 px-2 font-mono text-sm uppercase" placeholder="AB-123-CD" maxLength={20} value={k.plate} disabled={disabled} onChange={(e) => set(i, { plate: e.target.value })} />
@@ -563,7 +563,7 @@ function PlateReading({ on, models, disabled, onChange, onDownloaded, known, onK
           <span className="block text-xs text-muted">
             {t(
               'Quand une voiture, un camion, un bus ou une moto est reconnu, RustNVR prend une image du flux principal et lit la plaque (deux petits modèles intégrés, quel que soit le fournisseur ci-dessus). La plaque s’affiche dans l’événement et se cherche dans Événements. Il faut une plaque d’au moins 60 pixels de large dans l’image : une caméra qui filme l’entrée de près. Une plaque n’est gardée que si chaque caractère est lu avec une grande confiance ; mieux vaut rien qu’une plaque fausse.',
-              'When a car, truck, bus or motorcycle is recognized, RustNVR takes a picture of the main stream and reads the plate (two small built-in models, whatever the provider above). The plate shows in the event and can be searched in Events. The plate must be at least 60 pixels wide in the picture: a camera filming the entrance up close. A plate is kept only when every character is read with high confidence; better nothing than a wrong plate.',
+              'When a car, truck, bus, or motorcycle is recognized, RustNVR grabs a frame from the main stream and reads the plate (two small built-in models, regardless of the provider above). The plate is displayed on the event and is searchable in Events. The plate must be at least 60 pixels wide in the frame (a camera filming the entrance up close). A plate is only kept when every character is read with high confidence—better no result than a wrong plate.',
             )}
           </span>
         </span>
@@ -585,7 +585,7 @@ function PlateReading({ on, models, disabled, onChange, onDownloaded, known, onK
                 )}
               </div>
               <p className="text-xs text-muted">{m.hint}</p>
-              <p className="text-xs text-muted">{t('Licence ', 'Licence ')}{m.license}</p>
+              <p className="text-xs text-muted">{t('Licence ', 'License ')}{m.license}</p>
             </div>
           ))}
           {missing.length > 0 && <p className="text-xs text-warn">{t('Téléchargez les deux modèles : sans eux, aucune plaque n’est lue.', 'Download both models: without them, no plate is read.')}</p>}
@@ -629,15 +629,15 @@ function AiTest({ active }: { active: boolean }) {
             ))}
           </select>
         </label>
-        <Button icon={<ScanSearch className="size-4" />} disabledReason={!active ? t('Enregistrez d’abord un fournisseur qui fonctionne.', 'First save a provider that works.') : !id ? t('Aucune caméra en ligne.', 'No camera online.') : busy ? t('Analyse en cours…', 'Analysing…') : null} onClick={() => void run()}>
-          {t('Analyser', 'Analyse')}
+        <Button icon={<ScanSearch className="size-4" />} disabledReason={!active ? t('Enregistrez d’abord un fournisseur qui fonctionne.', 'Save a working provider first.') : !id ? t('Aucune caméra en ligne.', 'No camera online.') : busy ? t('Analyse en cours…', 'Analyzing…') : null} onClick={() => void run()}>
+          {t('Analyser', 'Analyze')}
         </Button>
       </div>
       {error && <p className="text-sm text-err">{error}</p>}
       {result && (
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="relative overflow-hidden rounded bg-black">
-            <img src={result.image} alt={t('Image analysée', 'Analysed picture')} className="w-full" />
+            <img src={result.image} alt={t('Image analysée', 'Analyzed image')} className="w-full" />
             {result.objects.map((o, i) =>
               o.bbox ? (
                 <div
@@ -646,7 +646,7 @@ function AiTest({ active }: { active: boolean }) {
                   style={{ left: `${o.bbox[0] * 100}%`, top: `${o.bbox[1] * 100}%`, width: `${(o.bbox[2] - o.bbox[0]) * 100}%`, height: `${(o.bbox[3] - o.bbox[1]) * 100}%` }}
                 >
                   <span className={`absolute -top-5 left-0 rounded px-1 text-[10px] font-semibold whitespace-nowrap ${o.kept ? 'bg-ok text-bg-2' : 'bg-black/70 text-muted'}`}>
-                    {objectLabel(o.label)} {Math.round(o.score * 100)} %
+                    {objectLabel(o.label)} {t(`${Math.round(o.score * 100)} %`, `${Math.round(o.score * 100)}%`)}
                   </span>
                 </div>
               ) : null,
@@ -654,18 +654,18 @@ function AiTest({ active }: { active: boolean }) {
           </div>
           <div className="text-sm">
             <p className="mb-2 text-xs text-muted">
-              {t('Analyse en ', 'Analysed in ')}
+              {t('Analyse en ', 'Analyzed in ')}
               {result.ms}
               {t(' ms', ' ms')}
-              {result.device && t(` · calcul : ${result.device}`, ` · computing: ${result.device}`)}
+              {result.device && t(` · calcul : ${result.device}`, ` · compute: ${result.device}`)}
             </p>
             {result.objects.length === 0 ? (
-              <p className="text-muted">{t('Rien de reconnu sur cette image.', 'Nothing recognized in this picture.')}</p>
+              <p className="text-muted">{t('Rien de reconnu sur cette image.', 'Nothing recognized in this image.')}</p>
             ) : (
               <ul className="space-y-1">
                 {result.objects.map((o, i) => (
                   <li key={i} className={o.kept ? 'text-ok' : 'text-muted'}>
-                    {objectLabel(o.label)} — {Math.round(o.score * 100)} %{o.zone ? ` (${o.zone})` : ''}{o.kept ? '' : t(' (écarté par les réglages)', ' (left out by the settings)')}
+                    {objectLabel(o.label)} — {t(`${Math.round(o.score * 100)} %`, `${Math.round(o.score * 100)}%`)}{o.zone ? ` (${o.zone})` : ''}{o.kept ? '' : t(' (écarté par les réglages)', ' (filtered out by settings)')}
                   </li>
                 ))}
               </ul>
@@ -719,13 +719,13 @@ export function AiSettings() {
     <div className="space-y-5 px-5 py-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {t('État : ', 'State: ')}<Status v={v} />
-        {v.active && v.device && <span className="text-xs text-muted">{t('Calcul : ', 'Computing: ')}<span className="font-medium text-fg">{v.device}</span></span>}
+        {v.active && v.device && <span className="text-xs text-muted">{t('Calcul : ', 'Compute: ')}<span className="font-medium text-fg">{v.device}</span></span>}
         {v.error && <span className="text-xs text-err">{v.error}</span>}
         {v.active && (v.failures ?? 0) > 0 && (
           <span className="text-xs text-err">
-            {t(`${v.failures} analyse(s) en échec de suite`, `${v.failures} analysis(es) failed in a row`)}
-            {v.failure ? ` : ${v.failure}` : ''}
-            {(v.failures ?? 0) >= 3 && t(' — signalé aux webhooks « IA en panne ».', ' — reported to the « AI failing » webhooks.')}
+            {t(`${v.failures} analyse(s) en échec de suite`, `${v.failures} consecutive failed analyses`)}
+            {v.failure ? t(` : ${v.failure}`, `: ${v.failure}`) : ''}
+            {(v.failures ?? 0) >= 3 && t(' — signalé aux webhooks « IA en panne ».', ' — reported to "AI failing" webhooks.')}
           </span>
         )}
         {!v.detection_ready && <span className="text-xs text-warn">{t('La reconnaissance nécessite la détection de mouvement (FFmpeg et base de données).', 'Recognition needs motion detection (FFmpeg and database).')}</span>}
@@ -741,7 +741,7 @@ export function AiSettings() {
           <input type="radio" name="ai-kind" className="mt-1 accent-accent" disabled={!v.onnx_available} checked={form.kind === 'onnx'} onChange={() => setForm({ ...form, kind: 'onnx', model: form.model.trim() || downloadedModel(v.models) })} />
           <span>
             {t('Intégrée (recommandée)', 'Built-in (recommended)')}
-            <span className="block text-xs text-muted">{v.onnx_available ? t('Modèle YOLOX exécuté par RustNVR, sans autre programme (≈ 40 à 400 ms par image selon le modèle).', 'YOLOX model run by RustNVR, no other program (≈ 40 to 400 ms per picture depending on the model).') : t('Absente de cette version de RustNVR (compilée sans la fonction « onnx »).', 'Missing from this build of RustNVR (compiled without the « onnx » feature).')}</span>
+            <span className="block text-xs text-muted">{v.onnx_available ? t('Modèle YOLOX exécuté par RustNVR, sans autre programme (≈ 40 à 400 ms par image selon le modèle).', 'YOLOX model run directly by RustNVR, no external service (≈ 40 to 400 ms per frame depending on the model).') : t('Absente de cette version de RustNVR (compilée sans la fonction « onnx »).', 'Not included in this build of RustNVR (compiled without the "onnx" feature).')}</span>
           </span>
         </label>
         {v.edgetpu_available !== undefined && (
@@ -756,13 +756,13 @@ export function AiSettings() {
             />
             <span>
               {t('Google Coral (Edge TPU)', 'Google Coral (Edge TPU)')}
-              <span className="block text-xs text-muted">{v.edgetpu_available ? t('Modèle SSD exécuté par le Coral USB ou PCIe branché sur le serveur (≈ 10 ms par image, processeur libre), sans autre programme.', 'SSD model run by the USB or PCIe Coral plugged into the server (≈ 10 ms per picture, processor left free), no other program.') : t('Absente de cette version de RustNVR (compilée sans la fonction « edgetpu »).', 'Missing from this build of RustNVR (compiled without the « edgetpu » feature).')}</span>
+              <span className="block text-xs text-muted">{v.edgetpu_available ? t('Modèle SSD exécuté par le Coral USB ou PCIe branché sur le serveur (≈ 10 ms par image, processeur libre), sans autre programme.', 'SSD model run on a USB or PCIe Coral plugged into the server (≈ 10 ms per frame, CPU stays free), no external service.') : t('Absente de cette version de RustNVR (compilée sans la fonction « edgetpu »).', 'Not included in this build of RustNVR (compiled without the "edgetpu" feature).')}</span>
             </span>
           </label>
         )}
         <label className="flex items-start gap-2">
           <input type="radio" name="ai-kind" className="mt-1 accent-accent" checked={form.kind === 'http'} onChange={() => set('kind', 'http')} />
-          <span>CodeProject.AI / DeepStack<span className="block text-xs text-muted">{t('Serveur de reconnaissance installé à part, interrogé par HTTP. Plus mis à jour depuis décembre 2024 (DeepStack depuis 2022) : gardé pour ceux qui l’utilisent, l’intégrée est conseillée.', 'Recognition server installed separately, queried over HTTP. No longer updated since December 2024 (DeepStack since 2022): kept for those who use it, the built-in one is advised.')}</span></span>
+          <span>CodeProject.AI / DeepStack<span className="block text-xs text-muted">{t('Serveur de reconnaissance installé à part, interrogé par HTTP. Plus mis à jour depuis décembre 2024 (DeepStack depuis 2022) : gardé pour ceux qui l’utilisent, l’intégrée est conseillée.', 'External recognition server queried over HTTP. No longer updated since December 2024 (DeepStack since 2022): kept for existing users, built-in is recommended.')}</span></span>
         </label>
       </fieldset>
 
@@ -779,10 +779,10 @@ export function AiSettings() {
             onUse={(path) => set('model', path)}
           />
           <label className="block max-w-xl text-sm">
-            {t('Fichier du modèle (sur le serveur)', 'Model file (on the server)')}
+            {t('Fichier du modèle (sur le serveur)', 'Model file (on server)')}
             <input className={inputCls} value={form.model} disabled={disabled} placeholder={v.models[0]?.path ?? '/var/lib/rustnvr/models/yolox_nano.onnx'} onChange={(e) => set('model', e.target.value)} />
             <span className="mt-1 block text-xs text-muted">
-              {t('Rempli par « Télécharger » ci-dessus, ou le chemin d’un autre modèle YOLOX au format ONNX (yolox_tiny…, licence Apache-2.0) : voir docs/AI.md.', 'Filled in by « Download » above, or the path of another YOLOX model in ONNX format (yolox_tiny…, Apache-2.0 licence): see docs/AI.md.')}
+              {t('Rempli par « Télécharger » ci-dessus, ou le chemin d’un autre modèle YOLOX au format ONNX (yolox_tiny…, licence Apache-2.0) : voir docs/AI.md.', 'Filled in by "Download" above, or the path to another YOLOX model in ONNX format (yolox_tiny…, Apache-2.0 license): see docs/AI.md.')}
             </span>
           </label>
         </div>
@@ -798,10 +798,10 @@ export function AiSettings() {
             onUse={(path) => set('coralModel', path)}
           />
           <label className="block max-w-xl text-sm">
-            {t('Fichier du modèle (sur le serveur)', 'Model file (on the server)')}
+            {t('Fichier du modèle (sur le serveur)', 'Model file (on server)')}
             <input className={inputCls} value={form.coralModel} disabled={disabled} placeholder={v.edgetpu_models?.[0]?.path ?? '/var/lib/rustnvr/models/ssdlite_mobiledet_coco_qat_postprocess_edgetpu.tflite'} onChange={(e) => set('coralModel', e.target.value)} />
             <span className="mt-1 block text-xs text-muted">
-              {t('Rempli par « Télécharger » ci-dessus, ou le chemin d’un autre modèle SSD compilé pour l’Edge TPU (fichier _edgetpu.tflite, sorties TFLite_Detection_PostProcess) : voir docs/AI.md.', 'Filled in by « Download » above, or the path of another SSD model compiled for the Edge TPU (_edgetpu.tflite file, TFLite_Detection_PostProcess outputs): see docs/AI.md.')}
+              {t('Rempli par « Télécharger » ci-dessus, ou le chemin d’un autre modèle SSD compilé pour l’Edge TPU (fichier _edgetpu.tflite, sorties TFLite_Detection_PostProcess) : voir docs/AI.md.', 'Filled in by "Download" above, or the path to another SSD model compiled for Edge TPU (_edgetpu.tflite file, TFLite_Detection_PostProcess outputs): see docs/AI.md.')}
             </span>
           </label>
         </div>
@@ -814,7 +814,7 @@ export function AiSettings() {
           </label>
           <label className="text-sm">
             {t("Clé d'API (variable d'environnement)", "API key (environment variable)")}
-            <input className={inputCls} value={form.apiKeyEnv} disabled={disabled} placeholder="facultatif" onChange={(e) => set('apiKeyEnv', e.target.value)} />
+            <input className={inputCls} value={form.apiKeyEnv} disabled={disabled} placeholder={t('facultatif', 'optional')} onChange={(e) => set('apiKeyEnv', e.target.value)} />
           </label>
           <ServerProbe url={form.url} apiKeyEnv={form.apiKeyEnv} disabled={disabled} />
         </div>
@@ -823,9 +823,9 @@ export function AiSettings() {
       {form.kind !== 'none' && (
         <>
           <label className="block max-w-md text-sm">
-            {t('Confiance minimale : ', 'Minimum confidence: ')}<span className="tabular text-fg">{Math.round(form.minScore * 100)} %</span>
+            {t('Confiance minimale : ', 'Minimum confidence: ')}<span className="tabular text-fg">{t(`${Math.round(form.minScore * 100)} %`, `${Math.round(form.minScore * 100)}%`)}</span>
             <input type="range" min={0.2} max={0.95} step={0.05} className="mt-1 w-full accent-accent" value={form.minScore} disabled={disabled} onChange={(e) => set('minScore', Number(e.target.value))} />
-            <span className="block text-xs text-muted">{t('Plus haut : moins de fausses détections, mais des objets ratés. 50 % convient au modèle intégré.', 'Higher: fewer false detections, but missed objects. 50 % suits the built-in model.')}</span>
+            <span className="block text-xs text-muted">{t('Plus haut : moins de fausses détections, mais des objets ratés. 50 % convient au modèle intégré.', 'Higher: fewer false positives, but more missed objects. 50% works well for the built-in model.')}</span>
           </label>
 
           <div className="max-w-md space-y-2 text-sm">
@@ -833,13 +833,13 @@ export function AiSettings() {
               <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={form.night} disabled={disabled} onChange={(e) => set('night', e.target.checked)} />
               <span>
                 {t('Plus exigeante la nuit', 'Stricter at night')}
-                <span className="block text-xs text-muted">{t('En infrarouge, insectes, pluie et phares trompent plus souvent l’IA : une confiance plus haute la nuit.', 'In infrared light, insects, rain and headlights fool the AI more often: a higher confidence at night.')}</span>
+                <span className="block text-xs text-muted">{t('En infrarouge, insectes, pluie et phares trompent plus souvent l’IA : une confiance plus haute la nuit.', 'In infrared light, insects, rain, and headlights fool AI more often: require higher confidence at night.')}</span>
               </span>
             </label>
             {form.night && (
               <div className="ml-6 space-y-2">
                 <label className="block">
-                  {t('Confiance minimale la nuit : ', 'Minimum confidence at night: ')}<span className="tabular text-fg">{Math.round(form.nightScore * 100)} %</span>
+                  {t('Confiance minimale la nuit : ', 'Minimum confidence at night: ')}<span className="tabular text-fg">{t(`${Math.round(form.nightScore * 100)} %`, `${Math.round(form.nightScore * 100)}%`)}</span>
                   <input type="range" min={0.2} max={0.95} step={0.05} className="mt-1 w-full accent-accent" value={form.nightScore} disabled={disabled} onChange={(e) => set('nightScore', Number(e.target.value))} />
                 </label>
                 <fieldset className="space-y-1">
@@ -848,22 +848,22 @@ export function AiSettings() {
                     <input type="radio" name="ai-night-when" className="mt-0.5 accent-accent" checked={form.nightVision} disabled={disabled} onChange={() => set('nightVision', true)} />
                     <span>
                       {t('Quand la caméra passe en vision nocturne', 'When the camera switches to night vision')}
-                      <span className="block text-xs text-muted">{t('Mesuré sur l’image de chaque caméra (noir et blanc). Les heures ci-dessous servent tant que ce n’est pas encore mesuré.', 'Measured on each camera’s picture (black and white). The hours below apply while it is not measured yet.')}</span>
+                      <span className="block text-xs text-muted">{t('Mesuré sur l’image de chaque caméra (noir et blanc). Les heures ci-dessous servent tant que ce n’est pas encore mesuré.', "Detected from each camera's image (black and white). The hours below apply until night vision is detected.")}</span>
                     </span>
                   </label>
                   <label className="flex items-start gap-2">
                     <input type="radio" name="ai-night-when" className="mt-0.5 accent-accent" checked={!form.nightVision} disabled={disabled} onChange={() => set('nightVision', false)} />
                     <span>
                       {t('Aux heures ci-dessous', 'During the hours below')}
-                      <span className="block text-xs text-muted">{t('Les mêmes pour toutes les caméras (heure du serveur).', 'The same for every camera (server time).')}</span>
+                      <span className="block text-xs text-muted">{t('Les mêmes pour toutes les caméras (heure du serveur).', 'Same schedule for all cameras (server time).')}</span>
                     </span>
                   </label>
                 </fieldset>
                 <div className="flex flex-wrap items-center gap-2">
                   {t('De', 'From')}
-                  <input type="time" aria-label={t('Début de la nuit', 'Start of the night')} className="h-8 rounded-md border border-line bg-bg-2 px-2" value={form.nightFrom} disabled={disabled} onChange={(e) => set('nightFrom', e.target.value)} />
+                  <input type="time" aria-label={t('Début de la nuit', 'Night start')} className="h-8 rounded-md border border-line bg-bg-2 px-2" value={form.nightFrom} disabled={disabled} onChange={(e) => set('nightFrom', e.target.value)} />
                   {t('à', 'to')}
-                  <input type="time" aria-label={t('Fin de la nuit', 'End of the night')} className="h-8 rounded-md border border-line bg-bg-2 px-2" value={form.nightTo} disabled={disabled} onChange={(e) => set('nightTo', e.target.value)} />
+                  <input type="time" aria-label={t('Fin de la nuit', 'Night end')} className="h-8 rounded-md border border-line bg-bg-2 px-2" value={form.nightTo} disabled={disabled} onChange={(e) => set('nightTo', e.target.value)} />
                 </div>
               </div>
             )}
@@ -877,8 +877,8 @@ export function AiSettings() {
           <label className="flex max-w-xl items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={form.keepPictures} disabled={disabled} onChange={(e) => set('keepPictures', e.target.checked)} />
             <span>
-              {t('Garder les images analysées', 'Keep the analysed pictures')}
-              <span className="block text-xs text-muted">{t('Chaque image envoyée à l’IA, avec ce qu’elle y a trouvé, dans la destination par défaut (dossier .captures) : pour rejouer l’IA dessus ci-dessous et voir si elle détecte bien. Supprimées avec les vidéos (même nombre de jours). Quelques Mo par jour et par caméra.', 'Every picture sent to the AI, with what it found, in the default destination (.captures folder): to replay the AI on them below and see whether it detects well. Deleted with the videos (same number of days). A few MB per day and camera.')}</span>
+              {t('Garder les images analysées', 'Keep analyzed images')}
+              <span className="block text-xs text-muted">{t('Chaque image envoyée à l’IA, avec ce qu’elle y a trouvé, dans la destination par défaut (dossier .captures) : pour rejouer l’IA dessus ci-dessous et voir si elle détecte bien. Supprimées avec les vidéos (même nombre de jours). Quelques Mo par jour et par caméra.', 'Saves every frame sent to AI along with its detections in the default destination (.captures folder), so you can replay AI on them below and evaluate accuracy. Deleted alongside videos (same retention). A few MB per day per camera.')}</span>
             </span>
           </label>
 
@@ -895,22 +895,22 @@ export function AiSettings() {
           )}
 
           <label className="block max-w-xl text-sm">
-            {t('Pendant un mouvement long', 'During a long motion')}
+            {t('Pendant un mouvement long', 'During prolonged motion')}
             <select className={`${inputCls} sm:w-72`} value={form.watch} disabled={disabled} onChange={(e) => set('watch', Number(e.target.value))}>
               {[...new Set([30, 60, 0, form.watch])].map((s) => (
                 <option key={s} value={s}>
-                  {s === 0 ? t('Ne plus regarder', 'Stop looking') : s === 30 ? t('Une image toutes les 30 s (conseillé)', 'One picture every 30 s (recommended)') : s % 60 === 0 ? t(`Une image toutes les ${s / 60} min`, `One picture every ${s / 60} min`) : t(`Une image toutes les ${s} s`, `One picture every ${s} s`)}
+                  {s === 0 ? t('Ne plus regarder', 'Stop checking') : s === 30 ? t('Une image toutes les 30 s (conseillé)', 'One frame every 30 s (recommended)') : s % 60 === 0 ? t(`Une image toutes les ${s / 60} min`, `One frame every ${s / 60} min`) : t(`Une image toutes les ${s} s`, `One frame every ${s} s`)}
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-muted">{t('Pluie, vent ou phares peuvent faire durer un mouvement plusieurs minutes : l’IA continue de regarder pour reconnaître quelqu’un qui passe pendant ce temps. Environ 4 % d’un cœur par caméra concernée avec le modèle intégré, seulement tant que le mouvement dure.', 'Rain, wind or headlights can make a motion last for minutes: the AI keeps looking so as to recognize someone passing meanwhile. About 4 % of one core per camera concerned with the built-in model, only while the motion lasts.')}</span>
+            <span className="mt-1 block text-xs text-muted">{t('Pluie, vent ou phares peuvent faire durer un mouvement plusieurs minutes : l’IA continue de regarder pour reconnaître quelqu’un qui passe pendant ce temps. Environ 4 % d’un cœur par caméra concernée avec le modèle intégré, seulement tant que le mouvement dure.', 'Rain, wind, or headlights can keep motion active for minutes: AI keeps checking so someone walking by is still recognized. About 4% of one core per active camera with the built-in model, only while motion lasts.')}</span>
           </label>
 
           <details className="text-sm">
             <summary className="cursor-pointer text-muted">{t('Réglages avancés', 'Advanced settings')}</summary>
             <div className="mt-2 grid max-w-xl gap-3 sm:grid-cols-3">
               <label>
-                {t('Images par événement', 'Pictures per event')}
+                {t('Images par événement', 'Images per event')}
                 <input className={inputCls} inputMode="numeric" value={form.maxPictures} disabled={disabled} onChange={(e) => set('maxPictures', e.target.value)} />
               </label>
               <label>
@@ -922,7 +922,7 @@ export function AiSettings() {
                 <input className={inputCls} inputMode="numeric" value={form.timeout} disabled={disabled} onChange={(e) => set('timeout', e.target.value)} />
               </label>
             </div>
-            <p className="mt-1 max-w-xl text-xs text-muted">{t("La vignette est analysée 1 s après le début du mouvement, puis une nouvelle image à chaque intervalle tant que rien n'est reconnu, jusqu'au nombre d'images par événement ; ensuite, le réglage « Pendant un mouvement long ».", "The thumbnail is analysed 1 s after motion starts, then a new picture at each interval as long as nothing is recognized, up to the pictures per event; then, the « During a long motion » setting.")}</p>
+            <p className="mt-1 max-w-xl text-xs text-muted">{t("La vignette est analysée 1 s après le début du mouvement, puis une nouvelle image à chaque intervalle tant que rien n'est reconnu, jusqu'au nombre d'images par événement ; ensuite, le réglage « Pendant un mouvement long ».", 'The thumbnail is analyzed 1 s after motion starts, then a new frame at each interval until something is recognized, up to the images-per-event limit; after that, the "During prolonged motion" setting applies.')}</p>
           </details>
         </>
       )}

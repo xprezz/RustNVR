@@ -157,9 +157,9 @@ fn usb_preview(state: &ApiState, usb: &UsbConfig) -> Result<Response, ApiError> 
             .stderr(Stdio::null())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|e| ApiError::unavailable(format!("FFmpeg ne démarre pas : {e}")))?;
+            .map_err(|e| ApiError::unavailable(format!("FFmpeg failed to start: {e}")))?;
     let Some(stdout) = child.stdout.take() else {
-        return Err(ApiError::internal("FFmpeg sans sortie"));
+        return Err(ApiError::internal("FFmpeg produced no output"));
     };
     tokio::spawn(async move {
         let _ = child.wait().await;
@@ -211,26 +211,26 @@ pub(crate) async fn usb_token(
 ) -> Result<axum::Json<UsbPreviewDto>, ApiError> {
     if !state.ffmpeg_ok() {
         return Err(ApiError::unavailable(
-            "l'aperçu a besoin de FFmpeg, qui ne démarre pas (voir live.ffmpeg)",
+            "preview requires FFmpeg, which could not be started (see live.ffmpeg)",
         ));
     }
     let problems = usb.problems();
     if !problems.is_empty() {
-        return Err(ApiError::bad_request(problems.join(" ; ")));
+        return Err(ApiError::bad_request(problems.join("; ")));
     }
     if let Some(camera) = webcam_user(&state, &usb.device) {
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "busy",
             format!(
-                "la webcam est déjà utilisée par la caméra « {camera} » : son direct est sur sa page"
+                "this webcam is already in use by camera \"{camera}\": view its live stream on its page"
             ),
         ));
     }
     let token = state
         .previews
         .register(PreviewSource::Usb(usb))
-        .ok_or_else(|| ApiError::internal("pas de jeton"))?;
+        .ok_or_else(|| ApiError::internal("no preview token available"))?;
     Ok(axum::Json(UsbPreviewDto {
         preview: format!("/api/v1/cameras/preview/{token}"),
     }))
@@ -244,13 +244,13 @@ pub(crate) async fn preview(
 ) -> Result<Response, ApiError> {
     if !state.ffmpeg_ok() {
         return Err(ApiError::unavailable(
-            "l'aperçu a besoin de FFmpeg, qui ne démarre pas (voir live.ffmpeg)",
+            "preview requires FFmpeg, which could not be started (see live.ffmpeg)",
         ));
     }
     let source = state
         .previews
         .take(&token)
-        .ok_or_else(|| ApiError::not_found("aperçu expiré : refaites le test de connexion"))?;
+        .ok_or_else(|| ApiError::not_found("preview expired: run the connection test again"))?;
     let (target, opts) = match source {
         PreviewSource::Usb(usb) => return usb_preview(&state, &usb),
         PreviewSource::Rtsp(target, opts) => (target, opts),
@@ -266,9 +266,9 @@ pub(crate) async fn preview(
             .stderr(Stdio::null())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|e| ApiError::unavailable(format!("FFmpeg ne démarre pas : {e}")))?;
+            .map_err(|e| ApiError::unavailable(format!("FFmpeg failed to start: {e}")))?;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
-        return Err(ApiError::internal("FFmpeg sans entrée ni sortie"));
+        return Err(ApiError::internal("FFmpeg missing stdin or stdout"));
     };
     // The camera's pictures go to FFmpeg until the minute is over, the
     // viewer leaves (FFmpeg stops, its input breaks) or the camera stops.

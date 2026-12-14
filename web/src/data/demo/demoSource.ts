@@ -2,6 +2,7 @@
 // without a backend. It never calls the API, and the real source never reads
 // from here.
 
+import { t } from '../../lib/i18n'
 import { LiveStore } from '../../state/liveStore'
 import type { Capabilities, NvrEvent, Recording, Storage, SystemInfo } from '../../types/api'
 import type { DataSource, EventQuery } from '../source'
@@ -124,11 +125,11 @@ function demoStorage(): Storage {
   const used = recordings + 48_000_000_000
   const perDay = recordings / 13.5
   return {
-    recordings_dir: '/var/lib/rustnvr/recordings (démo)',
+    recordings_dir: t('/var/lib/rustnvr/recordings (démo)', '/var/lib/rustnvr/recordings (demo)'),
     destinations: [
       {
         id: 'local',
-        name: 'Disque local (démo)',
+        name: t('Disque local (démo)', 'Local disk (demo)'),
         kind: 'local',
         path: '/var/lib/rustnvr/recordings',
         managed: true,
@@ -181,11 +182,11 @@ export function createDemoSource(): DataSource {
     if (history.length > 30) history.shift()
     const cameras = DEMO_CAMERAS.map((s) => demoCamera(s, now, cpuRand()))
     const system: SystemInfo = {
-      version: 'démo',
+      version: t('démo', 'demo'),
       started_at_ms: started,
       uptime_seconds: Math.round((now - started) / 1000),
       auth_enabled: true,
-      user: 'démo',
+      user: t('démo', 'demo'),
       cpu_percent: cpu,
       cpu_history: [...history],
       memory_total_bytes: 8 * 1024 ** 3,
@@ -202,7 +203,7 @@ export function createDemoSource(): DataSource {
       low_space: [],
       restart_needed: false,
       update_available: null,
-      gpus: [{ id: 'card0', name: 'Intel UHD Graphics (démo)', vendor: 'intel', driver: 'i915', device: '/dev/dri/renderD128', status: 'usable', busy_percent: 12 }],
+      gpus: [{ id: 'card0', name: t('Intel UHD Graphics (démo)', 'Intel UHD Graphics (demo)'), vendor: 'intel', driver: 'i915', device: '/dev/dri/renderD128', status: 'usable', busy_percent: 12 }],
     }
     store.set({ system, connection: 'open', error: null })
     store.setCameras(cameras)
@@ -213,7 +214,7 @@ export function createDemoSource(): DataSource {
     store,
     start() {
       for (let i = 0; i < 30; i++) tick()
-      store.notify('error', 'Allée (démo) : flux perdu (notification fictive)', 'demo-allee')
+      store.notify('error', t('Allée (démo) : flux perdu (notification fictive)', 'Driveway (demo): stream lost (simulated notification)'), 'demo-allee')
       const timer = window.setInterval(tick, 2000)
       return () => window.clearInterval(timer)
     },

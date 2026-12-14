@@ -40,7 +40,7 @@ export function AboutPage() {
             <dd>{mode === 'demo' ? t('mode démo', 'demo mode') : (system?.version ?? '—')}</dd>
             <dt className="text-muted">API</dt>
             <dd>v{capabilities?.api_version ?? '—'}</dd>
-            <dt className="text-muted">{t('Licence', 'Licence')}</dt>
+            <dt className="text-muted">{t('Licence', 'License')}</dt>
             <dd>PolyForm Noncommercial 1.0.0</dd>
             <dt className="text-muted">{t('Interface', 'Interface')}</dt>
             <dd>React, TypeScript, Tailwind CSS, Lucide</dd>

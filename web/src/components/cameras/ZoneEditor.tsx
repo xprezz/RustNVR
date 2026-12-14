@@ -99,7 +99,7 @@ export function ZoneEditor({
           })}
         </svg>
         {zones.length === 0 && (
-          <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-bg/80 px-2 py-1 text-xs text-muted">{t("Aucune zone : toute l'image est analysée.", "No zone: the whole picture is analysed.")}</p>
+          <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-bg/80 px-2 py-1 text-xs text-muted">{t("Aucune zone : toute l'image est analysée.", 'No zone: the entire image is analyzed.')}</p>
         )}
       </div>
 
@@ -168,7 +168,7 @@ export function ZoneEditor({
                     )
                   })}
                 </div>
-                <span className="mt-1 block">{t("Par exemple « Personne » pour une allée : une personne n'est alors gardée que si ses pieds sont dans une zone où elle est cochée. Les objets cochés nulle part comptent dans toutes les zones, jamais en dehors.", "For example « Person » for a path: a person is then only kept if their feet are in a zone where it is ticked. Objects ticked nowhere count in every zone, never outside.")}</span>
+                <span className="mt-1 block">{t("Par exemple « Personne » pour une allée : une personne n'est alors gardée que si ses pieds sont dans une zone où elle est cochée. Les objets cochés nulle part comptent dans toutes les zones, jamais en dehors.", 'For example, "Person" for a driveway: a person is only counted if their feet are inside a zone where "Person" is checked. Objects not checked in any zone count in all zones, never outside.')}</span>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -207,7 +207,7 @@ export function ZoneEditor({
           {t('Nouvelle zone', 'New zone')}
         </Button>
         <p className="text-xs text-muted">
-          {t("Cliquez sur l'image pour ajouter des points (3 au minimum) ; faites glisser un point pour le déplacer. Le mouvement n'est compté que dans les zones.", "Click on the picture to add points (3 at least); drag a point to move it. Motion only counts inside the zones.")}
+          {t("Cliquez sur l'image pour ajouter des points (3 au minimum) ; faites glisser un point pour le déplacer. Le mouvement n'est compté que dans les zones.", 'Click on the image to add points (at least 3); drag a point to move it. Motion only counts inside zones.')}
         </p>
       </div>
     </div>

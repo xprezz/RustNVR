@@ -16,14 +16,14 @@ import { t } from '../../lib/i18n'
 const inputCls = 'mt-1 h-9 w-full rounded-md border border-line bg-bg-2 px-3 text-sm text-fg outline-none focus:border-accent disabled:opacity-60'
 
 const EVENTS: { key: Webhook['events'][number]; label: string; help: string }[] = [
-  { key: 'motion', label: t('Mouvement', 'Motion'), help: t('avec l’image, ≈ 1 s après le début', 'with the picture, ≈ 1 s after the start') },
-  { key: 'objects', label: t('Objets reconnus', 'Recognized objects'), help: t('IA optionnelle, image encadrée', 'optional AI, picture with boxes') },
-  { key: 'end', label: t('Fin de l’événement', 'End of the event'), help: t('durée et objets, sans image', 'length and objects, no picture') },
-  { key: 'crossing', label: t('Passage de ligne', 'Line crossing'), help: t('ligne de passage franchie (avec l’objet vu sur la ligne)', 'crossing line crossed (with the object seen at the line)') },
-  { key: 'storage', label: t('Stockage dégradé', 'Storage degraded'), help: t('partage non monté, en lecture seule ou qui ne répond plus ; puis rétabli', 'share not mounted, read-only or not answering; then back') },
-  { key: 'camera', label: t('Caméra hors ligne / rétablie', 'Camera offline / back'), help: t('plus d’image depuis 1 min, image figée depuis 5 min ou masquée depuis 1 min ; puis rétablie', 'no picture for 1 min, picture frozen for 5 min or covered for 1 min; then back') },
-  { key: 'recording', label: t('Erreur d’enregistrement', 'Recording error'), help: t('écriture impossible (disque plein, erreur du disque…) ; puis rétabli au segment suivant', 'cannot write (disk full, disk error…); then back at the next segment') },
-  { key: 'ai', label: t('IA en panne / rétablie', 'AI failing / back'), help: t('la reconnaissance d’objets a échoué 3 fois de suite ; puis de nouveau en marche', 'object recognition failed 3 times in a row; then working again') },
+  { key: 'motion', label: t('Mouvement', 'Motion'), help: t('avec l’image, ≈ 1 s après le début', 'with snapshot, ≈ 1 s after start') },
+  { key: 'objects', label: t('Objets reconnus', 'Recognized objects'), help: t('IA optionnelle, image encadrée', 'optional AI, image with bounding boxes') },
+  { key: 'end', label: t('Fin de l’événement', 'Event end'), help: t('durée et objets, sans image', 'duration and objects, no image') },
+  { key: 'crossing', label: t('Passage de ligne', 'Line crossing'), help: t('ligne de passage franchie (avec l’objet vu sur la ligne)', 'crossing line triggered (with the object seen on the line)') },
+  { key: 'storage', label: t('Stockage dégradé', 'Storage degraded'), help: t('partage non monté, en lecture seule ou qui ne répond plus ; puis rétabli', 'share unmounted, read-only, or unresponsive; then recovered') },
+  { key: 'camera', label: t('Caméra hors ligne / rétablie', 'Camera offline / back online'), help: t('plus d’image depuis 1 min, image figée depuis 5 min ou masquée depuis 1 min ; puis rétablie', 'no image for 1 min, frozen for 5 min, or covered for 1 min; then back online') },
+  { key: 'recording', label: t('Erreur d’enregistrement', 'Recording error'), help: t('écriture impossible (disque plein, erreur du disque…) ; puis rétabli au segment suivant', 'write failed (disk full, disk error…); then recovered on the next segment') },
+  { key: 'ai', label: t('IA en panne / rétablie', 'AI failing / recovered'), help: t('la reconnaissance d’objets a échoué 3 fois de suite ; puis de nouveau en marche', 'object recognition failed 3 times in a row; then working again') },
 ]
 
 /** Objects offered as filters: the usual ones (people, vehicles, animals). */
@@ -43,7 +43,7 @@ function kindOf(h: Webhook): WebhookKind {
 
 const KINDS: { key: WebhookKind; label: string; help: string }[] = [
   { key: 'json', label: t('Webhook (JSON)', 'Webhook (JSON)'), help: t('n8n, Node-RED, Home Assistant, script… : l’événement en JSON.', 'n8n, Node-RED, Home Assistant, script…: the event as JSON.') },
-  { key: 'discord', label: 'Discord', help: t('Un message dans un salon : Paramètres du salon → Intégrations → Webhooks → Nouveau webhook, puis « Copier l’URL ».', 'A message in a channel: channel settings → Integrations → Webhooks → New webhook, then « Copy webhook URL ».') },
+  { key: 'discord', label: 'Discord', help: t('Un message dans un salon : Paramètres du salon → Intégrations → Webhooks → Nouveau webhook, puis « Copier l’URL ».', 'A message in a channel: Channel Settings → Integrations → Webhooks → New Webhook, then "Copy Webhook URL".') },
   { key: 'ntfy', label: 'ntfy', help: t('Une notification sur le téléphone (appli ntfy), depuis ntfy.sh ou votre propre serveur ntfy. Abonnez-vous au même sujet dans l’appli.', 'A notification on the phone (ntfy app), from ntfy.sh or your own ntfy server. Subscribe to the same topic in the app.') },
   { key: 'telegram', label: 'Telegram', help: t('Un message d’un bot : créez-le avec @BotFather (il donne le jeton), écrivez-lui une fois, puis donnez l’identifiant de la conversation (@userinfobot le donne, ou getUpdates).', 'A message from a bot: create it with @BotFather (it gives the token), write to it once, then give the chat identifier (@userinfobot gives it, or getUpdates).') },
 ]
@@ -54,14 +54,14 @@ const COOLDOWN_MAX = 1440
 
 /** Default title and text of each kind of call (shown as examples), and its variables. */
 const MESSAGE_HELP: Record<WebhookEvent, { title: string; text: string; vars: string[] }> = {
-  motion: { title: 'Mouvement · {camera}', text: 'Zones : {zones}', vars: ['camera', 'objet', 'zones', 'heure', 'date'] },
-  objects: { title: '{objet} · {camera}', text: '{objets}\nZones : {zones}', vars: ['camera', 'objet', 'objets', 'plaque', 'zones', 'heure', 'date'] },
-  end: { title: 'Fin de l’événement · {camera}', text: '{objets}\nDurée : {duree}', vars: ['camera', 'objet', 'objets', 'plaque', 'zones', 'duree', 'heure', 'date'] },
-  crossing: { title: '{objet} · {ligne} · {camera}', text: 'Ligne « {ligne} » franchie {sens}.\nAujourd’hui : {compte}', vars: ['camera', 'ligne', 'sens', 'compte', 'objet', 'heure', 'date'] },
-  storage: { title: 'Stockage {etat} · {stockage}', text: '{erreur}', vars: ['stockage', 'etat', 'erreur', 'heure', 'date'] },
-  camera: { title: 'Caméra {etat} · {camera}', text: 'Sans image depuis {duree}. {erreur}', vars: ['camera', 'etat', 'erreur', 'duree', 'heure', 'date'] },
-  recording: { title: 'Enregistrement {etat} · {camera}', text: '{erreur}', vars: ['camera', 'etat', 'erreur', 'echecs', 'duree', 'heure', 'date'] },
-  ai: { title: 'IA {etat}', text: '{erreur}', vars: ['etat', 'erreur', 'echecs', 'duree', 'heure', 'date'] },
+  motion: { title: t('Mouvement · {camera}', 'Motion · {camera}'), text: t('Zones : {zones}', 'Zones: {zones}'), vars: ['camera', 'objet', 'zones', 'heure', 'date'] },
+  objects: { title: '{objet} · {camera}', text: t('{objets}\nZones : {zones}', '{objets}\nZones: {zones}'), vars: ['camera', 'objet', 'objets', 'plaque', 'zones', 'heure', 'date'] },
+  end: { title: t('Fin de l’événement · {camera}', 'Event ended · {camera}'), text: t('{objets}\nDurée : {duree}', '{objets}\nDuration: {duree}'), vars: ['camera', 'objet', 'objets', 'plaque', 'zones', 'duree', 'heure', 'date'] },
+  crossing: { title: '{objet} · {ligne} · {camera}', text: t('Ligne « {ligne} » franchie {sens}.\nAujourd’hui : {compte}', 'Line "{ligne}" crossed ({sens}).\nToday: {compte}'), vars: ['camera', 'ligne', 'sens', 'compte', 'objet', 'heure', 'date'] },
+  storage: { title: t('Stockage {etat} · {stockage}', 'Storage {etat} · {stockage}'), text: '{erreur}', vars: ['stockage', 'etat', 'erreur', 'heure', 'date'] },
+  camera: { title: t('Caméra {etat} · {camera}', 'Camera {etat} · {camera}'), text: t('Sans image depuis {duree}. {erreur}', 'No image for {duree}. {erreur}'), vars: ['camera', 'etat', 'erreur', 'duree', 'heure', 'date'] },
+  recording: { title: t('Enregistrement {etat} · {camera}', 'Recording {etat} · {camera}'), text: '{erreur}', vars: ['camera', 'etat', 'erreur', 'echecs', 'duree', 'heure', 'date'] },
+  ai: { title: t('IA {etat}', 'AI {etat}'), text: '{erreur}', vars: ['etat', 'erreur', 'echecs', 'duree', 'heure', 'date'] },
 }
 
 const PRIORITIES: { value: string; label: string }[] = [
@@ -125,10 +125,10 @@ function MessagesEditor({ hook, kind, onChange, disabled }: { hook: Webhook; kin
       <p className="mt-2 text-xs text-muted">
         {t(
           'Laissés vides, le titre et le texte gardent le message habituel (montré en exemple). Les variables entre accolades sont remplacées : {camera}, {heure}… ; « {etat} » vaut par exemple « hors ligne » puis « rétablie ».',
-          'Left blank, the title and the text keep the usual message (shown as an example). The variables between braces are replaced: {camera}, {heure}…; « {etat} » is for instance « hors ligne » then « rétablie ».',
+          'If left blank, the default title and message are used (shown as examples). Variables in braces are replaced: {camera}, {heure}…; "{etat}" holds the status (e.g., offline / back online).',
         )}
       </p>
-      {chosen.length === 0 && <p className="mt-2 text-xs text-muted">{t('Cochez d’abord les types d’appel.', 'Tick the kinds of call first.')}</p>}
+      {chosen.length === 0 && <p className="mt-2 text-xs text-muted">{t('Cochez d’abord les types d’appel.', 'Select at least one event type first.')}</p>}
       <div className="mt-2 space-y-3">
         {chosen.map((e) => {
           const m = hook.messages?.[e.key] ?? {}
@@ -284,16 +284,16 @@ function HookEditor({ hook, onChange, onRemove, disabled }: { hook: Webhook; onC
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" disabled={disabled} checked={hook.image} onChange={(e) => set('image', e.target.checked)} />
             <span>
-              {t('Joindre l’image', 'Attach the picture')}
-              <span className="block text-xs text-muted">{kind === 'json' ? t('JPEG en base64 dans le JSON', 'JPEG in base64 inside the JSON') : t('JPEG joint au message', 'JPEG attached to the message')}</span>
+              {t('Joindre l’image', 'Attach image')}
+              <span className="block text-xs text-muted">{kind === 'json' ? t('JPEG en base64 dans le JSON', 'Base64-encoded JPEG in JSON') : t('JPEG joint au message', 'JPEG attached to message')}</span>
             </span>
           </label>
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" disabled={disabled} checked={hook.journeys ?? false} onChange={(e) => set('journeys', e.target.checked)} />
             <span>
-              {t('Regrouper les trajets', 'Group the journeys')}
+              {t('Regrouper les trajets', 'Group journeys')}
               <span className="block text-xs text-muted">
-                {t('Trajets entre caméras (Paramètres → Trajets) : la première caméra prévient comme d’habitude, les suivantes se taisent, et un seul message résume le trajet à la fin (avec sa vidéo si « courte vidéo » est cochée). Demande les objets reconnus.', 'Journeys between cameras (Settings → Journeys): the first camera alerts as usual, the next ones stay silent, and one message sums the journey up at its end (with its video when « short video » is ticked). Needs recognized objects.')}
+                {t('Trajets entre caméras (Paramètres → Trajets) : la première caméra prévient comme d’habitude, les suivantes se taisent, et un seul message résume le trajet à la fin (avec sa vidéo si « courte vidéo » est cochée). Demande les objets reconnus.', 'Cross-camera journeys (Settings → Journeys): the first camera alerts as usual, subsequent ones stay silent, and a single summary message is sent at the end (with its video when "short video" is checked). Requires object recognition.')}
               </span>
             </span>
           </label>
@@ -339,7 +339,7 @@ function HookEditor({ hook, onChange, onRemove, disabled }: { hook: Webhook; onC
       </div>
       {kind !== 'json' && <MessagesEditor hook={hook} kind={kind} onChange={onChange} disabled={disabled} />}
       <div className="space-y-1">
-        <span className="text-xs text-muted">{t('Caméras (aucune cochée : toutes)', 'Cameras (none ticked: all)')}</span>
+        <span className="text-xs text-muted">{t('Caméras (aucune cochée : toutes)', 'Cameras (none selected: all)')}</span>
         <div className="flex flex-wrap gap-1.5">
           {cameras.map((c) => (
             <Chip key={c.id} on={hook.cameras.includes(c.id)} label={c.name} disabled={disabled} onClick={() => set('cameras', toggle(hook.cameras, c.id))} />
@@ -347,7 +347,7 @@ function HookEditor({ hook, onChange, onRemove, disabled }: { hook: Webhook; onC
         </div>
       </div>
       <div className="space-y-1">
-        <span className="text-xs text-muted">{t('Objets (aucun coché : tous les événements ; sinon seulement les objets reconnus cochés, sans les simples mouvements ni les passages sans objet)', 'Objects (none ticked: every event; otherwise only the ticked recognized objects, without plain motion nor crossings without object)')}</span>
+        <span className="text-xs text-muted">{t('Objets (aucun coché : tous les événements ; sinon seulement les objets reconnus cochés, sans les simples mouvements ni les passages sans objet)', 'Objects (none selected: all events; otherwise only the selected recognized objects, excluding plain motion and crossings without an object)')}</span>
         <div className="flex flex-wrap gap-1.5">
           {FILTER_OBJECTS.map((l) => (
             <Chip key={l} on={hook.objects.includes(l)} label={objectLabel(l)} disabled={disabled} onClick={() => set('objects', toggle(hook.objects, l))} />
@@ -393,7 +393,7 @@ export function WebhooksSettings() {
 
   const disabled = readOnly !== null || busy
   const changed = JSON.stringify(hooks) !== saved
-  const problem = hooks.some((h) => !h.name.trim()) ? t('Chaque webhook doit avoir un nom', 'Each webhook needs a name') : (hooks.map(hookProblem).find((p) => p !== null) ?? (hooks.some((h) => h.events.length === 0) ? t('Cochez au moins un type d’appel', 'Tick at least one kind of call') : null))
+  const problem = hooks.some((h) => !h.name.trim()) ? t('Chaque webhook doit avoir un nom', 'Each webhook needs a name') : (hooks.map(hookProblem).find((p) => p !== null) ?? (hooks.some((h) => h.events.length === 0) ? t('Cochez au moins un type d’appel', 'Select at least one event type') : null))
   const save = async () => {
     setBusy(true)
     setError(null)
@@ -443,20 +443,29 @@ export function WebhooksSettings() {
         <Button variant="primary" icon={<Save className="size-4" />} disabledReason={readOnly ?? (busy ? t('Enregistrement…', 'Saving…') : !changed ? t('Aucun changement', 'No change') : problem)} onClick={() => void save()}>
           {t('Enregistrer', 'Save')}
         </Button>
-        {done && !changed && <span className="text-xs text-ok">{t('Enregistré, appliqué tout de suite.', 'Saved, applied at once.')}</span>}
+        {done && !changed && <span className="text-xs text-ok">{t('Enregistré, appliqué tout de suite.', 'Saved and applied immediately.')}</span>}
         {error && <span className="text-sm text-err">{error}</span>}
       </div>
       <details className="text-xs text-muted">
-        <summary className="cursor-pointer">{t('Contenu envoyé', 'Content sent')}</summary>
-        <pre className="mt-2 overflow-auto rounded bg-bg-2 p-3 font-mono whitespace-pre-wrap">{`POST <adresse>  (Content-Type: application/json)
+        <summary className="cursor-pointer">{t('Contenu envoyé', 'Payload format')}</summary>
+        <pre className="mt-2 overflow-auto rounded bg-bg-2 p-3 font-mono whitespace-pre-wrap">{t(
+          `POST <adresse>  (Content-Type: application/json)
 { "type": "motion" | "objects" | "end" | "test",
   "camera": "jardin", "camera_name": "Jardin",
   "event": { "id": 42, "start_ms": …, "end_ms": null, "score": 0.31,
              "zones": ["Allée"], "objects": [{ "label": "person", "score": 0.87, "bbox": [x1, y1, x2, y2], "zone": "Allée" }] },
   "image": "data:image/jpeg;base64,…" | null,
-  "rustnvr": "2026.11.1" }`}</pre>
-        <p className="mt-2">{t('Discord, ntfy et Telegram reçoivent à la place un message lisible : un titre (« Personne · Jardin »), le détail (objets, zones, durée…) et l’image jointe.', 'Discord, ntfy and Telegram get a readable message instead: a title (« Person · Garden »), the details (objects, zones, length…) and the attached picture.')}</p>
-        {t('Un appel sans réponse en 10 s ou en erreur est retenté une fois après 5 s. Les adresses ne sont jamais écrites en entier dans le journal (seulement le nom de la machine).', 'A call without answer within 10 s or failing is tried once more after 5 s. Addresses are never written in full in the log (only the machine name).')}
+  "rustnvr": "2026.11.1" }`,
+          `POST <url>  (Content-Type: application/json)
+{ "type": "motion" | "objects" | "end" | "test",
+  "camera": "garden", "camera_name": "Garden",
+  "event": { "id": 42, "start_ms": …, "end_ms": null, "score": 0.31,
+             "zones": ["Driveway"], "objects": [{ "label": "person", "score": 0.87, "bbox": [x1, y1, x2, y2], "zone": "Driveway" }] },
+  "image": "data:image/jpeg;base64,…" | null,
+  "rustnvr": "2026.11.1" }`,
+        )}</pre>
+        <p className="mt-2">{t('Discord, ntfy et Telegram reçoivent à la place un message lisible : un titre (« Personne · Jardin »), le détail (objets, zones, durée…) et l’image jointe.', 'Discord, ntfy, and Telegram receive a formatted message instead: a title ("Person · Garden"), details (objects, zones, duration…), and the attached image.')}</p>
+        {t('Un appel sans réponse en 10 s ou en erreur est retenté une fois après 5 s. Les adresses ne sont jamais écrites en entier dans le journal (seulement le nom de la machine).', 'A request with no response within 10 s or returning an error is retried once after 5 s. Full URLs are never written to the log (only the hostname).')}
       </details>
     </div>
   )

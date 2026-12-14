@@ -30,12 +30,12 @@ function sensitivityHelp(s: number): string {
 export function MotionStatus({ camera }: { camera: Camera }) {
   const m = camera.motion
   if (!m.enabled) return <Badge>{t('Détection désactivée', 'Detection off')}</Badge>
-  if (m.off_schedule) return <Badge>{t('Hors programmation', 'Outside its schedule')}</Badge>
+  if (m.off_schedule) return <Badge>{t('Hors programmation', 'Outside schedule')}</Badge>
   if (m.error) return <Badge tone="err">{t('Détection en erreur', 'Detection error')}</Badge>
-  if (!m.running) return <Badge tone="warn">{t('Détection en attente du flux', 'Detection waiting for the stream')}</Badge>
-  if (m.picture === 'frozen') return <Badge tone="err">{t('Image figée', 'Picture frozen')}</Badge>
-  if (m.picture === 'covered') return <Badge tone="err">{t('Image masquée ou noire', 'Picture covered or black')}</Badge>
-  return m.active ? <Badge tone="warn">{t('Mouvement en cours', 'Motion now')}</Badge> : <Badge tone="ok">{t('Détection active', 'Detection on')}</Badge>
+  if (!m.running) return <Badge tone="warn">{t('Détection en attente du flux', 'Detection waiting for stream')}</Badge>
+  if (m.picture === 'frozen') return <Badge tone="err">{t('Image figée', 'Frozen image')}</Badge>
+  if (m.picture === 'covered') return <Badge tone="err">{t('Image masquée ou noire', 'Covered or black image')}</Badge>
+  return m.active ? <Badge tone="warn">{t('Mouvement en cours', 'Motion detected')}</Badge> : <Badge tone="ok">{t('Détection active', 'Detection active')}</Badge>
 }
 
 /** Snapshot of the camera, refreshed on demand (the zone editor background). */
@@ -48,7 +48,7 @@ function Snapshot({ camera, stamp }: { camera: Camera; stamp: number }) {
       </div>
     )
   }
-  return <img src={snapshotUrl(camera.id, stamp)} alt={t(`Image actuelle de ${camera.name}`, `Current picture of ${camera.name}`)} className="h-full w-full object-fill" onError={() => setFailed(stamp)} />
+  return <img src={snapshotUrl(camera.id, stamp)} alt={t(`Image actuelle de ${camera.name}`, `Current snapshot of ${camera.name}`)} className="h-full w-full object-fill" onError={() => setFailed(stamp)} />
 }
 
 
@@ -74,7 +74,7 @@ function CameraObjects({ offered, value, onChange, disabled }: { offered: string
           </label>
         ))}
       </div>
-      <p className="mt-1 text-xs text-muted">{value.length === 0 ? t('Aucun coché : tous les objets des réglages de l’IA.', 'None ticked: all the objects of the AI settings.') : t('Seuls ces objets comptent pour cette caméra (événements, capteur « Personne »).', 'Only these objects count for this camera (events, « Person » sensor).')}</p>
+      <p className="mt-1 text-xs text-muted">{value.length === 0 ? t('Aucun coché : tous les objets des réglages de l’IA.', 'None selected: all objects from AI settings.') : t('Seuls ces objets comptent pour cette caméra (événements, capteur « Personne »).', 'Only these objects count for this camera (events, "Person" sensor).')}</p>
     </div>
   )
 }
@@ -107,9 +107,9 @@ function CameraPhotoOption({ camera, checked, width, reason, onChange, onWidth }
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={checked} disabled={reason !== null || (noOnvif !== null && !checked)} onChange={(e) => onChange(e.target.checked)} />
         <span>
-          {t('Photo pleine résolution de la caméra (ONVIF)', 'Full-resolution photo from the camera (ONVIF)')}
+          {t('Photo pleine résolution de la caméra (ONVIF)', 'Full-resolution camera photo (ONVIF)')}
           <span className="block text-xs text-muted">
-            {t('L’image des événements (vignette, IA, notifications, images gardées) est demandée à la caméra elle-même, en pleine définition (à la taille choisie ci-dessous), au lieu d’une image du flux de détection. Si la caméra ne la donne pas en 3 s, l’image habituelle est prise et le journal dit pourquoi. Coût : une requête à la caméra par image.', 'Event pictures (thumbnail, AI, notifications, kept pictures) are asked from the camera itself, in full definition (at the size chosen below), instead of a picture of the detection stream. If the camera does not give it within 3 s, the usual picture is taken and the log says why. Cost: one request to the camera per picture.')}
+            {t('L’image des événements (vignette, IA, notifications, images gardées) est demandée à la caméra elle-même, en pleine définition (à la taille choisie ci-dessous), au lieu d’une image du flux de détection. Si la caméra ne la donne pas en 3 s, l’image habituelle est prise et le journal dit pourquoi. Coût : une requête à la caméra par image.', 'Event images (thumbnail, AI, notifications, saved images) are requested directly from the camera in full resolution (at the size chosen below) instead of from the detection stream. If the camera does not respond within 3 s, the usual frame is used and the reason is logged. Cost: one request to the camera per image.')}
             {noOnvif && <span className="block">{noOnvif}</span>}
           </span>
         </span>
@@ -121,15 +121,15 @@ function CameraPhotoOption({ camera, checked, width, reason, onChange, onWidth }
             className="h-8 rounded border border-line bg-card px-2 text-xs text-fg"
             value={width}
             disabled={reason !== null}
-            title={reason ?? t('Plus grand : plus de détails (utile pour un visage ou une plaque), mais des images plus lourdes. L’IA n’y gagne rien : elle analyse en 640 px.', 'Larger: more detail (useful for a face or a plate), but heavier pictures. AI gains nothing: it analyses at 640 px.')}
+            title={reason ?? t('Plus grand : plus de détails (utile pour un visage ou une plaque), mais des images plus lourdes. L’IA n’y gagne rien : elle analyse en 640 px.', 'Larger: more detail (useful for faces or license plates), but larger image files. AI does not benefit: it analyzes at 640 px.')}
             onChange={(e) => onWidth(Number(e.target.value))}
           >
             <option value={1280}>{t('1280 px (léger)', '1280 px (light)')}</option>
-            <option value={1920}>{t('1920 px (conseillé)', '1920 px (advised)')}</option>
-            <option value={0}>{t('Taille d’origine de la caméra', 'The camera’s own size')}</option>
+            <option value={1920}>{t('1920 px (conseillé)', '1920 px (recommended)')}</option>
+            <option value={0}>{t('Taille d’origine de la caméra', 'Original camera resolution')}</option>
           </select>
         </label>
-        <Button size="sm" icon={<CameraIcon className="size-4" />} disabledReason={reason ?? noOnvif ?? (trying ? t('Demande en cours…', 'Asking…') : null)} onClick={() => void tryIt()}>
+        <Button size="sm" icon={<CameraIcon className="size-4" />} disabledReason={reason ?? noOnvif ?? (trying ? t('Demande en cours…', 'Requesting…') : null)} onClick={() => void tryIt()}>
           {t('Essayer', 'Try')}
         </Button>
         {tried && <span className="text-xs text-muted">{[tried.size, formatBytes(tried.bytes), `${tried.ms} ms`].filter(Boolean).join(' · ')}</span>}
@@ -220,9 +220,9 @@ export function MotionPanel({ camera }: { camera: Camera }) {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={!s.mute_notifications} disabled={reason !== null} onChange={(e) => edit({ mute_notifications: !e.target.checked })} />
             <span>
-              {t('Envoyer les notifications de cette caméra', 'Send the notifications of this camera')}
+              {t('Envoyer les notifications de cette caméra', 'Send notifications for this camera')}
               <span className="block text-xs text-muted">
-                {t('Décoché : plus de notification de ses mouvements, objets et passages (Paramètres → Webhooks), mais elle enregistre et garde ses événements. Les pannes sont toujours signalées. Dans Home Assistant : interrupteur « Notifications » de la caméra.', 'Unticked: no more notifications of its motion, objects and crossings (Settings → Webhooks), but it still records and keeps its events. Failures are still reported. In Home Assistant: the camera\'s « Notifications » switch.')}
+                {t('Décoché : plus de notification de ses mouvements, objets et passages (Paramètres → Webhooks), mais elle enregistre et garde ses événements. Les pannes sont toujours signalées. Dans Home Assistant : interrupteur « Notifications » de la caméra.', 'Unchecked: stops notifications for motion, objects, and line crossings (Settings → Webhooks), while keeping recording and event logging active. Outages are still reported. In Home Assistant: the camera\'s "Notifications" switch.')}
               </span>
             </span>
           </label>
@@ -231,16 +231,16 @@ export function MotionPanel({ camera }: { camera: Camera }) {
             <span>
               {t('Time-lapse quotidien', 'Daily time-lapse')}
               <span className="block text-xs text-muted">
-                {t('Chaque nuit, une vidéo d\'environ 48 s de la veille (une image par minute d\'enregistrement, masques appliqués, 720p), gardée 30 jours à côté des enregistrements. Coût : une conversion FFmpeg à basse priorité, une caméra à la fois. Ne dépend pas de la détection de mouvement.', 'Every night, a video of about 48 s of the day before (one picture per minute of recording, masks applied, 720p), kept 30 days next to the recordings. Cost: one FFmpeg conversion at low priority, one camera at a time. Does not depend on motion detection.')}
+                {t('Chaque nuit, une vidéo d\'environ 48 s de la veille (une image par minute d\'enregistrement, masques appliqués, 720p), gardée 30 jours à côté des enregistrements. Coût : une conversion FFmpeg à basse priorité, une caméra à la fois. Ne dépend pas de la détection de mouvement.', 'Every night, generates a ~48 s video of the previous day (one frame per minute of recording, masks applied, 720p), kept for 30 days alongside recordings. Cost: one low-priority FFmpeg transcode, one camera at a time. Does not require motion detection.')}
               </span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={!s.no_picture_check} disabled={reason !== null} onChange={(e) => edit({ no_picture_check: !e.target.checked })} />
             <span>
-              {t('Signaler une image figée ou masquée', 'Report a frozen or covered picture')}
+              {t('Signaler une image figée ou masquée', 'Report frozen or covered image')}
               <span className="block text-xs text-muted">
-                {t('Pendant la détection : la même image pendant 5 min (caméra bloquée qui envoie encore son flux), ou une image devenue d’un coup uniforme pendant 1 min (objectif couvert, caméra masquée, lumière éteinte). Notifié comme « Caméra hors ligne » (Paramètres → Webhooks). À décocher pour une pièce sombre où l’on éteint la lumière.', 'While detecting: the same picture for 5 min (a stuck camera still sending its stream), or a picture turned uniform at once for 1 min (lens covered, camera masked, light switched off). Notified like « Camera offline » (Settings → Webhooks). Untick it for a dark room where the light is switched off.')}
+                {t('Pendant la détection : la même image pendant 5 min (caméra bloquée qui envoie encore son flux), ou une image devenue d’un coup uniforme pendant 1 min (objectif couvert, caméra masquée, lumière éteinte). Notifié comme « Caméra hors ligne » (Paramètres → Webhooks). À décocher pour une pièce sombre où l’on éteint la lumière.', 'While detecting: identical frame for 5 min (a frozen camera still streaming), or an image that suddenly turns uniform for 1 min (covered lens, obstructed camera, light turned off). Reported like "Camera offline" (Settings → Webhooks). Uncheck for a dark room where lights are switched off.')}
               </span>
             </span>
           </label>
@@ -249,7 +249,7 @@ export function MotionPanel({ camera }: { camera: Camera }) {
             <span>
               {t('Ignorer les petites taches (pluie, neige, insectes, feuilles)', 'Ignore small specks (rain, snow, insects, leaves)')}
               <span className="block text-xs text-muted">
-                {t('Seuls comptent les changements d’un seul tenant assez grands (environ 0,1 % de l’image) : les gouttes, flocons, insectes éclairés par l’infrarouge ou feuilles éparpillées ne font plus d’événement. Une personne ou une voiture, même loin, reste détectée. Un fil d’araignée devant l’objectif, lui, forme un long trait : voir la case suivante.', 'Only changes in one piece and large enough count (about 0.1 % of the picture): drops, flakes, insects lit by the infrared or scattered leaves no longer make events. A person or a car, even far away, is still detected. A spider thread in front of the lens makes a long streak: see the next box.')}
+                {t('Seuls comptent les changements d’un seul tenant assez grands (environ 0,1 % de l’image) : les gouttes, flocons, insectes éclairés par l’infrarouge ou feuilles éparpillées ne font plus d’événement. Une personne ou une voiture, même loin, reste détectée. Un fil d’araignée devant l’objectif, lui, forme un long trait : voir la case suivante.', 'Only contiguous changes large enough (about 0.1% of the frame) count: raindrops, snowflakes, IR-lit insects, or scattered leaves no longer trigger events. A person or car, even far away, is still detected. A spider web in front of the lens forms a long streak: see the next checkbox.')}
               </span>
             </span>
           </label>
@@ -257,9 +257,9 @@ export function MotionPanel({ camera }: { camera: Camera }) {
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={s.objects_required === true} disabled={reason !== null} onChange={(e) => edit({ objects_required: e.target.checked })} />
               <span>
-                {t('Seulement si l’IA reconnaît un objet', 'Only when the AI recognizes an object')}
+                {t('Seulement si l’IA reconnaît un objet', 'Only when AI recognizes an object')}
                 <span className="block text-xs text-muted">
-                  {t('Un mouvement où l’IA ne reconnaît rien (araignée, insecte, feuillage, ombre) ne fait pas d’événement : pas de notification, rien dans Événements ni dans Home Assistant. L’enregistrement démarre quand même tout de suite. Sans IA en marche, tous les mouvements comptent comme d’habitude.', 'Motion in which the AI recognizes nothing (spider, insect, leaves, shadow) makes no event: no notification, nothing in Events or Home Assistant. Recording still starts at once. Without the AI running, every motion counts as usual.')}
+                  {t('Un mouvement où l’IA ne reconnaît rien (araignée, insecte, feuillage, ombre) ne fait pas d’événement : pas de notification, rien dans Événements ni dans Home Assistant. L’enregistrement démarre quand même tout de suite. Sans IA en marche, tous les mouvements comptent comme d’habitude.', 'Motion where AI recognizes nothing (spider, insect, foliage, shadow) creates no event: no notification, nothing in Events or Home Assistant. Recording still starts immediately. When AI is off, all motion counts as usual.')}
                 </span>
               </span>
             </label>
@@ -273,7 +273,7 @@ export function MotionPanel({ camera }: { camera: Camera }) {
         <Button
           variant="primary"
           icon={<Save className="size-4" />}
-          disabledReason={reason ?? (incomplete ? t(`La zone « ${incomplete.name} » a moins de 3 points.`, `Zone « ${incomplete.name} » has fewer than 3 points.`) : !dirty ? t('Aucun changement.', 'No change.') : busy ? t('Enregistrement…', 'Saving…') : null)}
+          disabledReason={reason ?? (incomplete ? t(`La zone « ${incomplete.name} » a moins de 3 points.`, `Zone "${incomplete.name}" has fewer than 3 points.`) : !dirty ? t('Aucun changement.', 'No changes.') : busy ? t('Enregistrement…', 'Saving…') : null)}
           onClick={() => void save()}
         >
           {t('Enregistrer', 'Save')}
@@ -281,18 +281,18 @@ export function MotionPanel({ camera }: { camera: Camera }) {
       </div>
       {camera.motion.paused && (
         <p className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-          {t('La détection est en pause sur toutes les caméras (Home Assistant ou le bandeau en haut de la page) : ces réglages s’appliqueront à la reprise.', 'Detection is paused on every camera (Home Assistant or the banner at the top of the page): these settings apply once it resumes.')}
+          {t('La détection est en pause sur toutes les caméras (Home Assistant ou le bandeau en haut de la page) : ces réglages s’appliqueront à la reprise.', 'Detection is paused on all cameras (Home Assistant or the top banner): these settings will take effect once resumed.')}
         </p>
       )}
       {camera.recording_enabled && camera.record_mode === 'motion' && !s.enabled && (
         <p className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-          {t("Cette caméra enregistre « seulement sur mouvement » : sans détection, rien n'est enregistré.", "This camera records « only on motion »: without detection, nothing is recorded.")}
+          {t("Cette caméra enregistre « seulement sur mouvement » : sans détection, rien n'est enregistré.", 'This camera is set to record "only on motion": without detection, nothing is recorded.')}
         </p>
       )}
       {error && <p className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-sm text-err">{error}</p>}
 
       <label className="block max-w-md text-xs text-muted">
-        {t('Sensibilité ', 'Sensitivity ')}{s.zones.length > 0 ? t('(sans zone)', '(no zone)') : ''} : <span className="tabular text-fg">{s.sensitivity}</span>
+        {t('Sensibilité ', 'Sensitivity ')}{s.zones.length > 0 ? t('(sans zone)', '(no zone)') : ''}{t(' : ', ': ')}<span className="tabular text-fg">{s.sensitivity}</span>
         <input type="range" min={1} max={100} className="mt-1 w-full accent-accent" value={s.sensitivity} disabled={reason !== null || s.zones.length > 0} onChange={(e) => edit({ sensitivity: Number(e.target.value) })} />
         <span className="mt-1 block">{s.zones.length > 0 ? t('Avec des zones, chaque zone a sa propre sensibilité.', 'With zones, each zone has its own sensitivity.') : sensitivityHelp(s.sensitivity)}</span>
       </label>
@@ -309,7 +309,7 @@ export function MotionPanel({ camera }: { camera: Camera }) {
           <h3 className="text-sm font-medium">{t('Zones de détection', 'Detection zones')}</h3>
           {!demo && (
             <Button size="sm" icon={<RefreshCw className="size-3.5" />} disabledReason={snapshots ? null : t('Captures indisponibles (FFmpeg manquant).', 'Snapshots unavailable (FFmpeg missing).')} onClick={() => setShot(Date.now())}>
-              {t("Rafraîchir l'image", "Refresh the picture")}
+              {t("Rafraîchir l'image", 'Refresh snapshot')}
             </Button>
           )}
         </div>
@@ -323,7 +323,7 @@ export function MotionPanel({ camera }: { camera: Camera }) {
         />
         {s.zones.length > 0 && (
           <p className="mt-2 text-xs text-muted">
-            {t("Avec des zones, rien n'est détecté en dehors : ni mouvement, ni objet reconnu (pieds hors des zones). Les lignes de passage restent actives partout.", "With zones, nothing is detected outside them: neither motion nor recognized objects (feet outside the zones). Crossing lines stay active everywhere.")}
+            {t("Avec des zones, rien n'est détecté en dehors : ni mouvement, ni objet reconnu (pieds hors des zones). Les lignes de passage restent actives partout.", 'With zones, nothing is detected outside them—neither motion nor recognized objects (feet outside zones). Crossing lines remain active everywhere.')}
           </p>
         )}
       </div>
@@ -333,7 +333,7 @@ export function MotionPanel({ camera }: { camera: Camera }) {
         <p className="mb-2 text-xs text-muted">
           {t(
             'Jours et heures où les mouvements et les passages comptent (heure du serveur). En dehors : pas d’événement, pas de notification, et une caméra « sur mouvement » n’enregistre pas. L’enregistrement continu et les événements manuels ne changent pas.',
-            'Days and hours when motion and crossings count (server time). Outside: no event, no notification, and an « on motion » camera does not record. Continuous recording and manual events do not change.',
+            'Days and hours when motion and crossings count (server time). Outside this schedule: no events, no notifications, and "on motion" cameras do not record. Continuous recording and manual events are unaffected.',
           )}
         </p>
         <ScheduleEditor value={s.schedule ?? []} onChange={(schedule) => edit({ schedule })} disabled={reason !== null} what={t('la détection compte', 'detection counts')} />

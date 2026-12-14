@@ -69,11 +69,11 @@ export function RestreamSettings() {
         : !Number.isInteger(r.max_clients_per_address ?? 8) || (r.max_clients_per_address ?? 8) < 1 || (r.max_clients_per_address ?? 8) > r.max_clients
           ? t('Clients par adresse : entre 1 et le nombre de clients simultanés.', 'Clients per address: between 1 and the number of simultaneous clients.')
           : /[:"]/.test(user)
-            ? t('Identifiant : sans « : » ni guillemet.', 'User name: without « : » or quotation mark.')
+            ? t('Identifiant : sans « : » ni guillemet.', 'Username: cannot contain ":" or quotation marks.')
             : user !== '' && !withPassword
-              ? t('Un mot de passe est requis avec cet identifiant.', 'A password is required with this user name.')
+              ? t('Un mot de passe est requis avec cet identifiant.', 'A password is required with this username.')
               : r.enabled && !local && !withPassword && !r.allow_unauthenticated_remote
-                ? t('Pour écouter sur le réseau : un identifiant et un mot de passe, ou cochez la case d’accès sans mot de passe.', 'To listen on the network: a user name and a password, or tick the box about access without a password.')
+                ? t('Pour écouter sur le réseau : un identifiant et un mot de passe, ou cochez la case d’accès sans mot de passe.', 'To listen on the network: set a username and password, or check the box allowing unauthenticated access.')
                 : null
 
   const save = async () => {
@@ -119,11 +119,11 @@ export function RestreamSettings() {
   return (
     <div className="space-y-3 px-5 py-4">
       <div>
-        <h3 className="text-sm font-semibold">{t('Republication RTSP', 'RTSP republication')}</h3>
+        <h3 className="text-sm font-semibold">{t('Republication RTSP', 'RTSP restream')}</h3>
         <p className="mt-1 text-xs text-muted">
           {t(
             'Home Assistant, Frigate, VLC… lisent les caméras depuis RustNVR au lieu de s’y connecter eux-mêmes : la caméra ne voit qu’une connexion. Les images sont renvoyées telles quelles (H.264 / H.265, son AAC ou Opus), sans conversion : presque aucun processeur, et rien du tout quand personne ne regarde.',
-            'Home Assistant, Frigate, VLC… read the cameras from RustNVR instead of connecting to them: the camera sees a single connection. Pictures are sent as they are (H.264 / H.265, AAC or Opus sound), without conversion: almost no processor, and nothing at all while nobody watches.',
+            'Home Assistant, Frigate, VLC… read cameras through RustNVR instead of connecting directly, so each camera only sees one connection. Video and audio are forwarded as-is (H.264 / H.265, AAC or Opus) without re-encoding: minimal CPU usage, and zero when nobody is watching.',
           )}{' '}
           <ConfigKey name="[restream]" />
         </p>
@@ -131,7 +131,7 @@ export function RestreamSettings() {
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={r.enabled} onChange={(e) => edit({ enabled: e.target.checked })} />
         <span>
-          {t('Republier les flux des caméras en RTSP', 'Republish the camera streams over RTSP')}
+          {t('Republier les flux des caméras en RTSP', 'Restream camera feeds over RTSP')}
           <span className="block text-xs text-muted">{t('RTP dans la connexion RTSP (TCP) uniquement.', 'RTP inside the RTSP connection (TCP) only.')}</span>
         </span>
       </label>
@@ -151,10 +151,10 @@ export function RestreamSettings() {
           </span>
         </label>
         <label className="text-xs font-medium text-muted">
-          {t('Identifiant (facultatif)', 'User name (optional)')}
+          {t('Identifiant (facultatif)', 'Username (optional)')}
           <input className={input} value={r.username ?? ''} spellCheck={false} autoComplete="off" onChange={(e) => edit({ username: e.target.value })} />
           <span className="mt-1 block font-normal">
-            {t('Demandé aux logiciels qui lisent les caméras ; une caméra peut avoir le sien (dans sa fiche).', 'Asked to programs reading the cameras; a camera may have its own (in its settings).')} <ConfigKey name="restream.username" />
+            {t('Demandé aux logiciels qui lisent les caméras ; une caméra peut avoir le sien (dans sa fiche).', 'Required by clients reading cameras; individual cameras can override this in their settings.')} <ConfigKey name="restream.username" />
           </span>
         </label>
         <label className="text-xs font-medium text-muted">
@@ -189,7 +189,7 @@ export function RestreamSettings() {
           </span>
         </label>
       )}
-      {s.restream_error && current.enabled && <p className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-sm text-err">{t('La republication n’a pas démarré : ', 'The republication did not start: ')}{s.restream_error}</p>}
+      {s.restream_error && current.enabled && <p className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-sm text-err">{t('La republication n’a pas démarré : ', 'Restream failed to start: ')}{s.restream_error}</p>}
       {served && (
         <p className="text-xs text-muted">
           {t('Active. Adresses : ', 'Running. Addresses: ')}
@@ -210,7 +210,7 @@ export function RestreamSettings() {
         >
           {t('Enregistrer', 'Save')}
         </Button>
-        <span className="text-xs text-muted">{t('Appliqué tout de suite, sans redémarrage ; les clients RTSP connectés sont déconnectés.', 'Applied at once, without restart; connected RTSP clients are disconnected.')}</span>
+        <span className="text-xs text-muted">{t('Appliqué tout de suite, sans redémarrage ; les clients RTSP connectés sont déconnectés.', 'Applied immediately without restart; connected RTSP clients will be disconnected.')}</span>
       </div>
     </div>
   )

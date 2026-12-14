@@ -121,7 +121,7 @@ export function JourneySettingsForm() {
                 />
                 s
               </label>
-              <label className="flex items-center gap-1.5 text-xs" title={t('Aussi pour quelqu’un qui part (trajet noté « départ »).', 'Also for someone leaving (journey marked « departure »).')}>
+              <label className="flex items-center gap-1.5 text-xs" title={t('Aussi pour quelqu’un qui part (trajet noté « départ »).', 'Also for someone leaving (journey marked "departure").')}>
                 <input type="checkbox" className="size-4 accent-accent" checked={l.both_ways} disabled={locked} onChange={(e) => edit(i, { both_ways: e.target.checked })} />
                 {t('Aussi dans l’autre sens', 'Also the other way')}
               </label>

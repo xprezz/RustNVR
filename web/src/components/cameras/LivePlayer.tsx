@@ -279,7 +279,7 @@ export function LivePlayer({
               <p className="text-sm text-muted">{t('Connexion au direct…', 'Connecting to the live view…')}</p>
               {status.refused && (
                 <p className={`max-w-md text-xs text-warn ${large ? '' : 'line-clamp-3'}`}>
-                  {t('Le serveur refuse la connexion du direct (WebSocket). Derrière un mandataire inverse, activez les WebSockets : case « Websockets Support » dans Nginx Proxy Manager.', 'The server refuses the live connection (WebSocket). Behind a reverse proxy, turn WebSockets on: « Websockets Support » in Nginx Proxy Manager.')}
+                  {t('Le serveur refuse la connexion du direct (WebSocket). Derrière un mandataire inverse, activez les WebSockets : case « Websockets Support » dans Nginx Proxy Manager.', 'The server refused the live connection (WebSocket). Behind a reverse proxy, enable WebSockets (e.g., "Websockets Support" in Nginx Proxy Manager).')}
                 </p>
               )}
             </>

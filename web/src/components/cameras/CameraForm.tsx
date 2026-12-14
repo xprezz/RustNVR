@@ -68,42 +68,42 @@ function validateUrl(url: string, label: string): string | null {
   }
   if (u.protocol !== 'rtsp:') return t(`${label} doit commencer par rtsp:// (rtsps n'est pas pris en charge).`, `${label} must start with rtsp:// (rtsps is not supported).`)
   if (!u.hostname) return t(`${label} doit contenir l'adresse de la caméra.`, `${label} must contain the camera address.`)
-  if (u.username || u.password) return t('Ne mettez pas les identifiants dans l’URL : utilisez les champs « Identifiant » et « Mot de passe ».', 'Do not put credentials in the URL: use the « Username » and « Password » fields.')
+  if (u.username || u.password) return t('Ne mettez pas les identifiants dans l’URL : utilisez les champs « Identifiant » et « Mot de passe ».', 'Do not put credentials in the URL: use the "Username" and "Password" fields.')
   return null
 }
 
 export function validate(f: FormState, existingIds: string[], editing: boolean, storedRestreamPassword = false): Partial<Record<keyof FormState, string>> {
   const e: Partial<Record<keyof FormState, string>> = {}
-  if (!f.name.trim()) e.name = t('Le nom est obligatoire.', 'The name is required.')
+  if (!f.name.trim()) e.name = t('Le nom est obligatoire.', 'Name is required.')
   else if (f.name.length > 128) e.name = t('128 caractères au maximum.', '128 characters at most.')
   if (!editing) {
-    if (!ID_RE.test(f.id)) e.id = t('Lettres minuscules, chiffres, « - » et « _ », 64 caractères au maximum, en commençant par une lettre ou un chiffre.', 'Lowercase letters, digits, « - » and « _ », 64 characters at most, starting with a letter or a digit.')
-    else if (existingIds.includes(f.id)) e.id = t('Cet identifiant est déjà utilisé.', 'This identifier is already used.')
+    if (!ID_RE.test(f.id)) e.id = t('Lettres minuscules, chiffres, « - » et « _ », 64 caractères au maximum, en commençant par une lettre ou un chiffre.', 'Lowercase letters, digits, "-" and "_", up to 64 characters, starting with a letter or digit.')
+    else if (existingIds.includes(f.id)) e.id = t('Cet identifiant est déjà utilisé.', 'This identifier is already in use.')
     else if (f.id === 'probe') e.id = t('Cet identifiant est réservé.', 'This identifier is reserved.')
   }
   const whole = (v: string, min: number, max: number) => !v.trim() || (Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max)
   if (f.source === 'usb') {
     if (!f.usbDevice.trim().startsWith('/dev/')) e.usbDevice = t('Choisissez la webcam (chemin sous /dev, par exemple /dev/video0).', 'Choose the webcam (path under /dev, e.g. /dev/video0).')
     if (f.usbSize && !/^\d+x\d+$/.test(f.usbSize)) e.usbSize = t('Taille au format 1280x720, ou vide.', 'Size as 1280x720, or empty.')
-    if (!whole(f.usbFps, 1, 120)) e.usbFps = t('De 1 à 120 images par seconde, ou vide.', '1 to 120 pictures per second, or empty.')
-    if (!f.usbKbps.trim() || !whole(f.usbKbps, 100, 50000)) e.usbKbps = t('Débit de 100 à 50 000 kbit/s.', 'Bit rate from 100 to 50,000 kbit/s.')
+    if (!whole(f.usbFps, 1, 120)) e.usbFps = t('De 1 à 120 images par seconde, ou vide.', '1 to 120 frames per second, or empty.')
+    if (!f.usbKbps.trim() || !whole(f.usbKbps, 100, 50000)) e.usbKbps = t('Débit de 100 à 50 000 kbit/s.', 'Bitrate from 100 to 50,000 kbit/s.')
   } else {
     const u = validateUrl(f.url, t('L’URL du flux principal', 'The main stream URL'))
     if (u) e.url = u
     if (f.subUrl.trim()) {
-      const s = validateUrl(f.subUrl, t('L’URL du sous-flux', 'The sub stream URL'))
+      const s = validateUrl(f.subUrl, t('L’URL du sous-flux', 'The sub-stream URL'))
       if (s) e.subUrl = s
     }
     if (f.password && !f.username.trim()) e.username = t("Un identifiant est requis lorsqu'un mot de passe est saisi.", "A username is required when a password is entered.")
   }
-  if (f.record && f.destinations.length === 0) e.destinations = t("Choisissez au moins un lieu d'enregistrement.", "Choose at least one recording place.")
+  if (f.record && f.destinations.length === 0) e.destinations = t("Choisissez au moins un lieu d'enregistrement.", 'Choose at least one storage destination.')
   const positive = (v: string) => !v.trim() || (Number.isInteger(Number(v)) && Number(v) > 0)
   if (!positive(f.days) || Number(f.days) > 3650) e.days = t('Nombre de jours entre 1 et 3650, ou vide.', 'Number of days between 1 and 3650, or empty.')
   if (!positive(f.gb)) e.gb = t('Nombre entier de Go, ou vide.', 'Whole number of GB, or empty.')
   if (f.source === 'rtsp' && !whole(f.onvif, 1, 65535)) e.onvif = t('Port entre 1 et 65535, ou vide.', 'Port between 1 and 65535, or empty.')
   if (f.rsUser.trim()) {
-    if (/[:"]/.test(f.rsUser)) e.rsUser = t('Sans « : » ni guillemet.', 'Without « : » or quotation mark.')
-    if (!f.rsPass && !storedRestreamPassword) e.rsPass = t('Un mot de passe est requis avec cet identifiant.', 'A password is required with this user name.')
+    if (/[:"]/.test(f.rsUser)) e.rsUser = t('Sans « : » ni guillemet.', 'Cannot contain ":" or quotation marks.')
+    if (!f.rsPass && !storedRestreamPassword) e.rsPass = t('Un mot de passe est requis avec cet identifiant.', 'A password is required with this username.')
   }
   return e
 }
@@ -352,24 +352,24 @@ function UsbFields({ f, set, shown }: { f: FormState; set: <K extends keyof Form
         </Field>
       </div>
       <Field
-        label={t('Format demandé à la webcam', 'Format asked to the webcam')}
+        label={t('Format demandé à la webcam', 'Format requested from webcam')}
         htmlFor="cam-usb-format"
-        hint={copy ? t('H.264 de la webcam enregistré tel quel : rien n’est encodé, presque aucun processeur.', 'The webcam’s H.264 recorded as is: nothing is encoded, almost no processor.') : t('MJPEG : images nettes jusqu’en 1080p. RustNVR encode en H.264, sur la carte graphique si elle sert aux conversions.', 'MJPEG: sharp pictures up to 1080p. RustNVR encodes to H.264, on the graphics card if it is used for conversions.')}
+        hint={copy ? t('H.264 de la webcam enregistré tel quel : rien n’est encodé, presque aucun processeur.', "The webcam's H.264 stream recorded as-is: no encoding, minimal CPU usage.") : t('MJPEG : images nettes jusqu’en 1080p. RustNVR encode en H.264, sur la carte graphique si elle sert aux conversions.', 'MJPEG: sharp video up to 1080p. RustNVR encodes to H.264, using the GPU if enabled for transcoding.')}
       >
         <select id="cam-usb-format" className={inputCls()} value={f.usbFormat} onChange={(e) => (set('usbFormat', e.target.value), set('usbSize', ''))}>
-          <option value="">{t('Celui de la webcam (par défaut)', 'The webcam’s own (default)')}</option>
+          <option value="">{t('Celui de la webcam (par défaut)', 'Webcam default')}</option>
           {(chosen?.formats ?? []).map((x) => (
             <option key={x.format} value={x.format}>
-              {x.format === 'h264' ? t(`${x.description} — copié sans encodage`, `${x.description} — copied without encoding`) : x.description}
+              {x.format === 'h264' ? t(`${x.description} — copié sans encodage`, `${x.description} — copied without re-encoding`) : x.description}
             </option>
           ))}
           {!chosen && f.usbFormat && <option value={f.usbFormat}>{f.usbFormat}</option>}
         </select>
       </Field>
-      <Field label={t('Taille de l’image', 'Picture size')} htmlFor="cam-usb-size" error={shown('usbSize')}>
+      <Field label={t('Taille de l’image', 'Resolution')} htmlFor="cam-usb-size" error={shown('usbSize')}>
         {sizes.length > 0 ? (
           <select id="cam-usb-size" className={inputCls(shown('usbSize'))} value={f.usbSize} onChange={(e) => set('usbSize', e.target.value)}>
-            <option value="">{t('Celle de la webcam (par défaut)', 'The webcam’s own (default)')}</option>
+            <option value="">{t('Celle de la webcam (par défaut)', 'Webcam default')}</option>
             {sizes.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -380,11 +380,11 @@ function UsbFields({ f, set, shown }: { f: FormState; set: <K extends keyof Form
           <input id="cam-usb-size" className={inputCls(shown('usbSize'))} value={f.usbSize} onChange={(e) => set('usbSize', e.target.value)} placeholder="1280x720" autoComplete="off" />
         )}
       </Field>
-      <Field label={t('Images par seconde', 'Pictures per second')} htmlFor="cam-usb-fps" error={shown('usbFps')} hint={t('Vide : celles de la webcam. 10 à 15 suffisent souvent et économisent le processeur.', 'Empty: the webcam’s. 10 to 15 are often enough and save processor.')}>
+      <Field label={t('Images par seconde', 'Frames per second')} htmlFor="cam-usb-fps" error={shown('usbFps')} hint={t('Vide : celles de la webcam. 10 à 15 suffisent souvent et économisent le processeur.', 'Empty: webcam default. 10 to 15 is often enough and saves CPU.')}>
         <input id="cam-usb-fps" className={inputCls(shown('usbFps'))} inputMode="numeric" value={f.usbFps} onChange={(e) => set('usbFps', e.target.value)} placeholder="15" />
       </Field>
       {!copy && (
-        <Field label={t('Débit maximal (kbit/s)', 'Maximum bit rate (kbit/s)')} htmlFor="cam-usb-kbps" error={shown('usbKbps')} hint={t('2000 conviennent au 720p ; 4000 au 1080p.', '2000 suit 720p; 4000 suits 1080p.')}>
+        <Field label={t('Débit maximal (kbit/s)', 'Maximum bitrate (kbit/s)')} htmlFor="cam-usb-kbps" error={shown('usbKbps')} hint={t('2000 conviennent au 720p ; 4000 au 1080p.', '2000 suits 720p; 4000 suits 1080p.')}>
           <input id="cam-usb-kbps" className={inputCls(shown('usbKbps'))} inputMode="numeric" value={f.usbKbps} onChange={(e) => set('usbKbps', e.target.value)} />
         </Field>
       )}
@@ -396,12 +396,12 @@ type ProbeState = { kind: 'idle' } | { kind: 'running' } | { kind: 'ok'; result:
 
 function ProbeOutcome({ state }: { state: ProbeState }) {
   if (state.kind === 'idle') return null
-  if (state.kind === 'running') return <p className="text-sm text-muted">{t("Connexion à la caméra… (jusqu'à 30 s)", "Connecting to the camera… (up to 30 s)")}</p>
+  if (state.kind === 'running') return <p className="text-sm text-muted">{t("Connexion à la caméra… (jusqu'à 30 s)", 'Connecting to camera… (up to 30 s)')}</p>
   if (state.kind === 'error') return <p className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-sm text-err">{t('Échec : ', 'Failed: ')}{state.message}</p>
   if (state.kind === 'usb')
     return (
       <div className="rounded-md border border-line px-3 py-2 text-sm">
-        <p className="text-muted">{t('Image de la webcam avec ces réglages (une image noire ou figée : un autre format ou une autre taille).', 'Picture of the webcam with these settings (a black or still picture: another format or size).')}</p>
+        <p className="text-muted">{t('Image de la webcam avec ces réglages (une image noire ou figée : un autre format ou une autre taille).', 'Webcam preview with these settings (if black or frozen, try another format or resolution).')}</p>
         <LivePreview src={state.preview} />
       </div>
     )
@@ -411,13 +411,13 @@ function ProbeOutcome({ state }: { state: ProbeState }) {
     <div className="rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-sm">
       {v ? (
         <p className="text-ok">
-          {t('Connexion réussie : ', 'Connected: ')}{v.codec.toUpperCase()} {formatResolution(v.width, v.height)}{t(', première image après ', ', first picture after ')}{v.time_to_key_frame_ms}{t(' ms.', ' ms.')}
+          {t('Connexion réussie : ', 'Connected: ')}{v.codec.toUpperCase()} {formatResolution(v.width, v.height)}{t(', première image après ', ', first frame after ')}{v.time_to_key_frame_ms}{t(' ms.', ' ms.')}
         </p>
       ) : (
-        <p className="text-warn">{t("La caméra répond mais n'annonce aucun flux H.264/H.265 enregistrable.", "The camera answers but announces no H.264/H.265 stream that can be recorded.")}</p>
+        <p className="text-warn">{t("La caméra répond mais n'annonce aucun flux H.264/H.265 enregistrable.", 'The camera responded but announced no recordable H.264/H.265 stream.')}</p>
       )}
       {v && <AudioNote streams={result.streams} />}
-      <p className="mt-1 text-xs text-muted">{t('Flux annoncés : ', 'Announced streams: ')}{result.streams.map((s) => `${s.media}/${s.encoding}`).join(', ') || 'aucun'}</p>
+      <p className="mt-1 text-xs text-muted">{t('Flux annoncés : ', 'Announced streams: ')}{result.streams.map((s) => `${s.media}/${s.encoding}`).join(', ') || t('aucun', 'none')}</p>
       {result.preview && <LivePreview src={result.preview} />}
     </div>
   )
@@ -427,16 +427,16 @@ function ProbeOutcome({ state }: { state: ProbeState }) {
 function AudioNote({ streams }: { streams: ProbeResult['streams'] }) {
   const audio = streams.filter((s) => s.media === 'audio')
   const kinds = audio.map((s) => s.encoding.toLowerCase())
-  if (audio.length === 0) return <p className="mt-1 text-xs text-muted">{t('Pas de son annoncé : vidéo seule.', 'No sound announced: video only.')}</p>
-  if (kinds.includes('mpeg4-generic')) return <p className="mt-1 text-xs text-muted">{t('Son AAC : enregistré avec la vidéo.', 'AAC sound: recorded with the video.')}</p>
+  if (audio.length === 0) return <p className="mt-1 text-xs text-muted">{t('Pas de son annoncé : vidéo seule.', 'No audio announced: video only.')}</p>
+  if (kinds.includes('mpeg4-generic')) return <p className="mt-1 text-xs text-muted">{t('Son AAC : enregistré avec la vidéo.', 'AAC audio: recorded with the video.')}</p>
   if (kinds.includes('pcmu') || kinds.includes('pcma')) {
     const name = kinds.includes('pcmu') ? 'G.711 µ-law (PCMU)' : 'G.711 A-law (PCMA)'
-    return <p className="mt-1 text-xs text-muted">{t(`Son ${name} : converti en Opus et enregistré avec la vidéo.`, `${name} sound: converted to Opus and recorded with the video.`)}</p>
+    return <p className="mt-1 text-xs text-muted">{t(`Son ${name} : converti en Opus et enregistré avec la vidéo.`, `${name} audio: converted to Opus and recorded with the video.`)}</p>
   }
   const name = audio.map((s) => s.encoding.toUpperCase()).join(', ')
   return (
     <p className="mt-1 text-xs text-warn">
-      {t(`Son ${name} : pas enregistré (RustNVR enregistre le son AAC et G.711). La vidéo est enregistrée normalement ; pour le son, choisissez AAC ou G.711 dans les réglages audio de la caméra.`, `${name} sound: not recorded (RustNVR records AAC and G.711 sound). The video is recorded normally; for the sound, choose AAC or G.711 in the audio settings of the camera.`)}
+      {t(`Son ${name} : pas enregistré (RustNVR enregistre le son AAC et G.711). La vidéo est enregistrée normalement ; pour le son, choisissez AAC ou G.711 dans les réglages audio de la caméra.`, `${name} audio: not recorded (RustNVR records AAC and G.711 audio). Video is recorded normally; for audio, select AAC or G.711 in the camera's audio settings.`)}
     </p>
   )
 }
@@ -449,17 +449,17 @@ function LivePreview({ src }: { src: string }) {
       <div className="relative aspect-video overflow-hidden rounded-md bg-black">
         <img
           src={withBase(src)}
-          alt={t('Aperçu en direct de la caméra', 'Live preview of the camera')}
+          alt={t('Aperçu en direct de la caméra', 'Live camera preview')}
           className="size-full object-contain"
           onLoad={() => setState('playing')}
           onError={() => setState('ended')}
         />
-        {state === 'loading' && <span className="absolute inset-0 grid place-items-center text-xs text-muted">{t('Ouverture du direct…', 'Opening the live view…')}</span>}
+        {state === 'loading' && <span className="absolute inset-0 grid place-items-center text-xs text-muted">{t('Ouverture du direct…', 'Opening live view…')}</span>}
       </div>
       <figcaption className="mt-1 text-xs text-muted">
         {state === 'ended'
-          ? t('Aperçu terminé : refaites le test pour le revoir.', 'Preview over: test again to see it again.')
-          : t('Aperçu en direct, 4 images par seconde pendant 1 minute (refaites le test pour le relancer).', 'Live preview, 4 pictures per second for 1 minute (test again to restart it).')}
+          ? t('Aperçu terminé : refaites le test pour le revoir.', 'Preview ended: test again to restart it.')
+          : t('Aperçu en direct, 4 images par seconde pendant 1 minute (refaites le test pour le relancer).', 'Live preview, 4 frames per second for 1 minute (test again to restart).')}
       </figcaption>
     </figure>
   )
@@ -625,7 +625,7 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
     : !canManage
     ? t("Ce serveur ne permet pas de gérer les caméras depuis l'interface : copiez la configuration générée dans config.toml.", "This server does not allow managing cameras from the interface: copy the generated configuration into config.toml.")
     : readOnly
-      ? t('Caméra déclarée dans config.toml : modifiez ce fichier (le bouton « Générer la configuration » prépare le bloc), puis redémarrez RustNVR.', 'Camera declared in config.toml: edit this file (the « Generate the configuration » button prepares the block), then restart RustNVR.')
+      ? t('Caméra déclarée dans config.toml : modifiez ce fichier (le bouton « Générer la configuration » prépare le bloc), puis redémarrez RustNVR.', 'Camera declared in config.toml: edit that file (the "Generate configuration" button prepares the block), then restart RustNVR.')
       : null
 
   return (
@@ -645,7 +645,7 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
               if (valid) setToml(toToml(f))
             }}
           >
-            {t('Générer la configuration', 'Generate the configuration')}
+            {t('Générer la configuration', 'Generate configuration')}
           </Button>
           <Button variant="primary" disabledReason={saveReason ?? (saving ? t('Enregistrement en cours…', 'Saving…') : null)} onClick={() => void save()}>
             {saving ? t('Enregistrement…', 'Saving…') : t('Enregistrer', 'Save')}
@@ -737,10 +737,10 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
           <input id="cam-sub" className={inputCls(shown('subUrl'))} value={f.subUrl} onChange={(e) => set('subUrl', e.target.value)} placeholder="rtsp://192.168.1.20:554/Streaming/Channels/102" autoComplete="off" spellCheck={false} />
         </Field>
         <Field
-          label={t('Port ONVIF, pour les caméras motorisées (facultatif)', 'ONVIF port, for motorised cameras (optional)')}
+          label={t('Port ONVIF, pour les caméras motorisées (facultatif)', 'ONVIF port, for motorized cameras (optional)')}
           htmlFor="cam-onvif"
           error={shown('onvif')}
-          hint={t('Active le pilotage PTZ (flèches, zoom, positions) dans le direct, avec les identifiants du flux principal. Souvent 80 ; Reolink 8000, Tapo 2020. Vide : pas de PTZ.', 'Enables PTZ control (arrows, zoom, positions) in the live view, with the credentials of the main stream. Often 80; Reolink 8000, Tapo 2020. Empty: no PTZ.')}
+          hint={t('Active le pilotage PTZ (flèches, zoom, positions) dans le direct, avec les identifiants du flux principal. Souvent 80 ; Reolink 8000, Tapo 2020. Vide : pas de PTZ.', 'Enables PTZ control (arrows, zoom, presets) in live view, using the main stream credentials. Often 80; Reolink 8000, Tapo 2020. Empty: no PTZ.')}
         >
           <input id="cam-onvif" className={inputCls(shown('onvif'))} inputMode="numeric" value={f.onvif} onChange={(e) => set('onvif', e.target.value)} placeholder={t('aucun', 'none')} autoComplete="off" />
         </Field>
@@ -749,15 +749,15 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
         {restream && (
           <>
             <Field
-              label={t('Republication RTSP : identifiant propre (facultatif)', 'RTSP republication: own user name (optional)')}
+              label={t('Republication RTSP : identifiant propre (facultatif)', 'RTSP restream: custom username (optional)')}
               htmlFor="cam-rs-user"
               error={shown('rsUser')}
-              hint={t('Demandé aux logiciels qui lisent cette caméra depuis RustNVR, à la place de l’identifiant général (Paramètres → Réseau). Vide : l’identifiant général.', 'Asked to programs reading this camera from RustNVR, instead of the general user name (Settings → Network). Empty: the general one.')}
+              hint={t('Demandé aux logiciels qui lisent cette caméra depuis RustNVR, à la place de l’identifiant général (Paramètres → Réseau). Vide : l’identifiant général.', 'Required by clients reading this camera from RustNVR instead of the global username (Settings → Network). Empty: use global username.')}
             >
               <input id="cam-rs-user" className={inputCls(shown('rsUser'))} value={f.rsUser} onChange={(e) => set('rsUser', e.target.value)} autoComplete="off" spellCheck={false} />
             </Field>
             <Field
-              label={t('Republication RTSP : mot de passe propre', 'RTSP republication: own password')}
+              label={t('Republication RTSP : mot de passe propre', 'RTSP restream: custom password')}
               htmlFor="cam-rs-pass"
               error={shown('rsPass')}
               hint={editing && camera?.edit?.restream_has_password ? t('Laissez vide pour conserver le mot de passe enregistré.', 'Leave empty to keep the saved password.') : t('Jamais réaffiché ni renvoyé par le serveur.', 'Never shown again nor returned by the server.')}
@@ -795,7 +795,7 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
                 <input type="radio" name="cam-mode" className="mt-0.5 accent-accent" checked={f.mode === 'motion'} onChange={() => set('mode', 'motion')} />
                 <span>
                   {t('Seulement sur mouvement', 'Only on motion')}
-                  <span className="block text-xs text-muted">{t("Quelques secondes avant et après chaque mouvement. Activez la détection dans l'onglet « Détection » de la caméra.", "A few seconds before and after each motion. Turn detection on in the « Detection » tab of the camera.")}</span>
+                  <span className="block text-xs text-muted">{t("Quelques secondes avant et après chaque mouvement. Activez la détection dans l'onglet « Détection » de la caméra.", 'A few seconds before and after each motion event. Enable detection in the camera\'s "Detection" tab.')}</span>
                 </span>
               </label>
             </fieldset>
@@ -833,12 +833,12 @@ export function CameraForm({ open, onClose, camera, existingIds, preset = null }
                   : null
             }
           >
-            {f.source === 'usb' ? t('Voir l’image', 'Show the picture') : t('Tester la connexion', 'Test the connection')}
+            {f.source === 'usb' ? t('Voir l’image', 'Show preview') : t('Tester la connexion', 'Test connection')}
           </Button>
           <span className="text-xs text-muted">
             {f.source === 'usb'
               ? t('Ouvre la webcam avec ces réglages pendant une minute, sans rien enregistrer.', 'Opens the webcam with these settings for a minute, without recording anything.')
-              : t("Vérifie l'URL, les identifiants et le codec avant d'enregistrer.", "Checks the URL, the credentials and the codec before saving.")}
+              : t("Vérifie l'URL, les identifiants et le codec avant d'enregistrer.", 'Checks the URL, credentials, and codec before saving.')}
           </span>
         </div>
         <div className="sm:col-span-2">

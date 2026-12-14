@@ -68,7 +68,7 @@ export function MaskEditor({ background, masks, onChange, disabled = false, aspe
       </div>
       <div className="space-y-2 text-sm">
         {masks.length === 0 ? (
-          <p className="text-xs text-muted">{t("Aucun masque. Faites glisser sur l’image pour cacher une zone (fenêtre d’un voisin, rue…).", "No mask. Drag on the picture to hide an area (a neighbour's window, the street…).")}</p>
+          <p className="text-xs text-muted">{t("Aucun masque. Faites glisser sur l’image pour cacher une zone (fenêtre d’un voisin, rue…).", "No mask yet. Drag on the image to hide an area (a neighbor's window, the street…).")}</p>
         ) : (
           masks.map((m, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export function MaskEditor({ background, masks, onChange, disabled = false, aspe
           ))
         )}
         <p className="text-xs text-muted">
-          {t('Zones noircies dans le direct, la relecture, les vignettes, les captures et les exports (un export d’une caméra masquée est converti en H.264), et ignorées par la détection. Les enregistrements gardent l’image complète (pas de réencodage) : le direct et la relecture sont masqués dans l’interface.', 'Areas blacked out in the live view, playback, thumbnails, snapshots and exports (an export of a masked camera is converted to H.264), and ignored by detection. Recordings keep the full picture (no re-encoding): the live view and playback are masked in the interface.')}
+          {t('Zones noircies dans le direct, la relecture, les vignettes, les captures et les exports (un export d’une caméra masquée est converti en H.264), et ignorées par la détection. Les enregistrements gardent l’image complète (pas de réencodage) : le direct et la relecture sont masqués dans l’interface.', 'Areas blacked out in live view, playback, thumbnails, snapshots, and exports (exports from a masked camera are transcoded to H.264), and ignored by detection. Recordings keep the full frame (no re-encoding): live view and playback are masked in the interface.')}
         </p>
       </div>
     </div>

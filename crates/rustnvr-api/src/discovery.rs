@@ -289,14 +289,14 @@ async fn guess_streams(input: &StreamsInput, port: u16) -> StreamsResult {
             }
             Err(Some(401)) => {
                 result.error =
-                    Some("la caméra refuse l'identifiant ou le mot de passe (RTSP 401)".to_owned());
+                    Some("camera rejected username or password (RTSP 401)".to_owned());
                 return result;
             }
             Err(_) => continue,
         }
     }
     result.error = Some(
-        "pas d'ONVIF, et aucune des adresses RTSP habituelles ne répond : saisissez l'adresse du flux à la main (voir la notice de la caméra)".to_owned(),
+        "no ONVIF, and none of the common RTSP paths responded: enter the stream URL manually (see the camera manual)".to_owned(),
     );
     result
 }
@@ -309,7 +309,7 @@ pub(crate) async fn streams(
     let ip: IpAddr = input
         .address
         .parse()
-        .map_err(|_| ApiError::bad_request("adresse IP attendue"))?;
+        .map_err(|_| ApiError::bad_request("expected an IP address"))?;
     let credentials = input
         .username
         .as_deref()

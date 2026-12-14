@@ -71,7 +71,7 @@ export function TimelapseCard({ camera }: { camera: Camera }) {
       if (asked === d) setAsked(null)
       list.reload()
     } catch (err) {
-      source.store.notify('error', `${camera.name} : ${describeError(err)}`, camera.id)
+      source.store.notify('error', t(`${camera.name} : ${describeError(err)}`, `${camera.name}: ${describeError(err)}`), camera.id)
     } finally {
       setRemoving(null)
     }
@@ -82,25 +82,25 @@ export function TimelapseCard({ camera }: { camera: Camera }) {
   const makeReason = (d: string) =>
     demo
       ? t('Indisponible en mode démo.', 'Not available in demo mode.')
-      : readOnly ?? (busy ? t('Envoi…', 'Sending…') : onItsWay(d) ? t('Ce jour est déjà en préparation.', 'This day is already being made.') : null)
+      : readOnly ?? (busy ? t('Envoi…', 'Sending…') : onItsWay(d) ? t('Ce jour est déjà en préparation.', 'This day is already being generated.') : null)
 
   return (
     <Card>
       <CardHeader
         title={t('Time-lapse quotidien', 'Daily time-lapse')}
-        subtitle={t('Une vidéo par jour, gardée 30 jours. À activer dans l\'onglet Détection.', 'One video per day, kept 30 days. Turned on in the Detection tab.')}
+        subtitle={t('Une vidéo par jour, gardée 30 jours. À activer dans l\'onglet Détection.', 'One video per day, kept for 30 days. Enable in the Detection tab.')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"
-              aria-label={t('Jour à préparer', 'Day to make')}
+              aria-label={t('Jour à préparer', 'Day to generate')}
               className="h-8 rounded-md border border-line bg-bg-2 px-2 text-sm"
               value={makeDay}
               max={yesterday}
               onChange={(e) => e.target.value && setMakeDay(e.target.value)}
             />
             <Button size="sm" icon={<Film className="size-3.5" />} disabledReason={makeReason(makeDay)} onClick={() => void make(makeDay)}>
-              {t('Préparer', 'Make')}
+              {t('Préparer', 'Generate')}
             </Button>
           </div>
         }
@@ -111,7 +111,7 @@ export function TimelapseCard({ camera }: { camera: Camera }) {
         <LoadingState />
       ) : items.length === 0 ? (
         <EmptyState title={t('Aucun time-lapse', 'No time-lapse')}>
-          {t('Cochez « Time-lapse quotidien » dans l\'onglet Détection : celui de la veille est préparé chaque nuit. Ou choisissez un jour et « Préparer ».', 'Tick « Daily time-lapse » in the Detection tab: the one of the day before is made every night. Or pick a day and « Make ».')}
+          {t('Cochez « Time-lapse quotidien » dans l\'onglet Détection : celui de la veille est préparé chaque nuit. Ou choisissez un jour et « Préparer ».', 'Check "Daily time-lapse" in the Detection tab: the previous day\'s video is generated every night. Or pick a day and click "Generate".')}
         </EmptyState>
       ) : (
         <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_260px]">
@@ -119,7 +119,7 @@ export function TimelapseCard({ camera }: { camera: Camera }) {
             <video key={shown} src={timelapseUrl(camera.id, shown)} controls preload="metadata" className="aspect-video w-full rounded-md bg-black" />
           ) : (
             <div className="flex aspect-video w-full items-center justify-center rounded-md bg-black text-sm text-muted">
-              {t('La vidéo s’affichera ici une fois prête.', 'The video will show here once ready.')}
+              {t('La vidéo s’affichera ici une fois prête.', 'The video will appear here once ready.')}
             </div>
           )}
           <ul className="max-h-[360px] divide-y divide-line overflow-y-auto rounded-md border border-line">
@@ -210,8 +210,8 @@ export function TimelapseCard({ camera }: { camera: Camera }) {
       )}
       <ConfirmDialog
         open={toRemove !== null}
-        title={t('Supprimer le time-lapse', 'Delete the time-lapse')}
-        message={toRemove ? t(`La vidéo du ${label(toRemove)} sera supprimée. Les enregistrements de ce jour ne changent pas : « Préparer » peut la refaire.`, `The video of ${label(toRemove)} will be deleted. The recordings of that day do not change: « Make » can make it again.`) : null}
+        title={t('Supprimer le time-lapse', 'Delete time-lapse')}
+        message={toRemove ? t(`La vidéo du ${label(toRemove)} sera supprimée. Les enregistrements de ce jour ne changent pas : « Préparer » peut la refaire.`, `The video for ${label(toRemove)} will be deleted. Recordings from that day are unaffected: you can click "Generate" to recreate it.`) : null}
         confirmLabel={t('Supprimer', 'Delete')}
         danger
         onCancel={() => setToRemove(null)}

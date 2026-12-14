@@ -169,14 +169,14 @@ pub(crate) async fn prepare(
 ) -> Result<Json<ExportDto>, ApiError> {
     let (from, to) = (input.from_ms, input.to_ms);
     if to <= from {
-        return Err(ApiError::bad_request("la fin doit être après le début"));
+        return Err(ApiError::bad_request("end time must be after start time"));
     }
     if to - from > MAX_EXPORT_MS {
-        return Err(ApiError::bad_request("2 heures au plus par extrait"));
+        return Err(ApiError::bad_request("at most 2 hours per clip"));
     }
     if !state.ffmpeg_ok() {
         return Err(ApiError::unavailable(
-            "l'export nécessite FFmpeg, qui n'a pas pu être lancé (voir live.ffmpeg)",
+            "export requires FFmpeg, which could not be started (see live.ffmpeg)",
         ));
     }
     let Json(list) = camera_recordings(
@@ -192,7 +192,7 @@ pub(crate) async fn prepare(
         .unwrap_or_default();
     let h264 = input.h264 || !masks.is_empty();
     let segments = chain(list);
-    let none = || ApiError::not_found("aucun enregistrement sur cette période");
+    let none = || ApiError::not_found("no recordings in this period");
     let first = segments.first().ok_or_else(none)?;
     let roots: Vec<(String, PathBuf)> = state
         .destinations()
@@ -318,15 +318,15 @@ pub(crate) async fn prepare(
     }
     let _ = tokio::fs::remove_file(&list_path).await;
     let error = match output {
-        Err(_) => Some(ApiError::unavailable("export trop long, abandonné")),
+        Err(_) => Some(ApiError::unavailable("export timed out and was aborted")),
         Ok(Err(e)) => Some(ApiError::unavailable(format!(
-            "FFmpeg n'a pas pu être lancé : {e}"
+            "FFmpeg could not be started: {e}"
         ))),
         Ok(Ok(output)) if !output.status.success() => {
             let detail = String::from_utf8_lossy(&output.stderr);
             let last = crate::hwaccel::failure_reason(&detail).unwrap_or_default();
             tracing::warn!(camera = %id, error = %last, "export failed");
-            Some(ApiError::internal(format!("export impossible : {last}")))
+            Some(ApiError::internal(format!("export failed: {last}")))
         }
         Ok(Ok(_)) => None,
     };
@@ -392,12 +392,12 @@ pub(crate) async fn prepare_journey(
         return Err(ApiError::new(
             axum::http::StatusCode::FORBIDDEN,
             "forbidden",
-            "l'export d'un trajet est réservé aux comptes qui voient toutes les caméras",
+            "journey export is restricted to accounts with access to all cameras",
         ));
     }
     if !state.ffmpeg_ok() {
         return Err(ApiError::unavailable(
-            "l'export nécessite FFmpeg, qui n'a pas pu être lancé (voir live.ffmpeg)",
+            "export requires FFmpeg, which could not be started (see live.ffmpeg)",
         ));
     }
     let journey: i64 = id
@@ -418,7 +418,7 @@ pub(crate) async fn prepare_journey(
         return Err(ApiError::new(
             axum::http::StatusCode::CONFLICT,
             "conflict",
-            "trajet en cours : réessayez à sa fin",
+            "journey is still ongoing: try again once it finishes",
         ));
     }
     let times: Vec<(i64, Option<i64>)> = events.iter().map(|e| (e.start_ms, e.end_ms)).collect();
@@ -473,7 +473,7 @@ pub(crate) async fn prepare_journey(
         });
     }
     if inputs.is_empty() {
-        return Err(ApiError::not_found("aucun enregistrement pour ce trajet"));
+        return Err(ApiError::not_found("no recordings for this journey"));
     }
     let duration_ms: i64 = inputs.iter().map(|i| i.length_ms).sum();
     let start = events[0].start_ms - JOURNEY_MARGIN_MS;
@@ -520,7 +520,7 @@ pub(crate) async fn prepare_journey(
     if let Err(e) = result {
         let _ = tokio::fs::remove_file(&out_path).await;
         tracing::warn!(journey, error = %e, "journey export failed");
-        return Err(ApiError::internal(format!("export impossible : {e}")));
+        return Err(ApiError::internal(format!("export failed: {e}")));
     }
     let bytes = tokio::fs::metadata(&out_path)
         .await
@@ -578,7 +578,7 @@ async fn convert_journey(
                 e.lines()
                     .rev()
                     .find(|l| !l.trim().is_empty())
-                    .unwrap_or("échec de FFmpeg")
+                    .unwrap_or("FFmpeg failed")
                     .chars()
                     .take(160)
                     .collect()
@@ -593,7 +593,7 @@ pub(crate) async fn download(
     Path(file): Path<String>,
     req: Request,
 ) -> Result<Response, ApiError> {
-    let gone = || ApiError::not_found("extrait introuvable ou expiré, relancez l'export");
+    let gone = || ApiError::not_found("clip not found or expired: run the export again");
     let name = download_name(&file).ok_or_else(gone)?.to_owned();
     // The extract of a camera this account does not see: as if there were none.
     if crate::auth::scope(principal.as_ref()).is_some()

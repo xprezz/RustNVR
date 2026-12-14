@@ -118,7 +118,7 @@ pub(crate) async fn delete_recording(
     .unwrap_or(start_ms + LONGEST_SEGMENT_MS);
     if protected(db, &camera, start_ms, end_ms).await? {
         return Err(conflict(
-            "enregistrement dans une période protégée : retirez d'abord la protection",
+            "recording is in a protected period: remove protection first",
         ));
     }
     let segment = Segment {
@@ -170,7 +170,7 @@ pub(crate) async fn delete_event(
         .map_err(db_error)?
         .ok_or_else(|| ApiError::not_found(format!("no event {id}")))?;
     let Some(end_ms) = event.end_ms else {
-        return Err(conflict("événement en cours : attendez sa fin"));
+        return Err(conflict("event is still ongoing: wait for it to finish"));
     };
     let mut done = EventDeleted {
         recordings_deleted: 0,
@@ -205,7 +205,7 @@ pub(crate) async fn delete_event(
     match db.delete_event(id).await.map_err(db_error)? {
         EventDeletion::Deleted => {}
         EventDeletion::Missing => return Err(ApiError::not_found(format!("no event {id}"))),
-        EventDeletion::Ongoing => return Err(conflict("événement en cours : attendez sa fin")),
+        EventDeletion::Ongoing => return Err(conflict("event is still ongoing: wait for it to finish")),
     }
     tracing::info!(event = id, camera = %event.camera, recordings = done.recordings_deleted, "event deleted by hand");
     Ok(Json(done))

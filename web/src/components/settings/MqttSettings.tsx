@@ -80,9 +80,9 @@ export function MqttSettings() {
     f.enabled && !f.host.trim() && t("L'adresse du broker est obligatoire.", "The broker address is required."),
     (!Number.isInteger(port) || port < 1 || port > 65535) && t('Le port doit être compris entre 1 et 65535.', 'The port must be between 1 and 65535.'),
     !f.client_id.trim() && t("L'identifiant client est obligatoire.", "The client identifier is required."),
-    !topicOk(f.topic_prefix.trim()) && t('Préfixe des topics : sans « # », « + » ni « / » au début ou à la fin.', 'Topic prefix: no « # », « + » nor « / » at the start or end.'),
+    !topicOk(f.topic_prefix.trim()) && t('Préfixe des topics : sans « # », « + » ni « / » au début ou à la fin.', 'Topic prefix: cannot contain "#", "+", or a leading/trailing "/".'),
     f.discovery && !topicOk(f.discovery_prefix.trim()) && t('Préfixe de découverte invalide.', 'Invalid discovery prefix.'),
-    f.password && !f.username.trim() && t("Un mot de passe nécessite un nom d'utilisateur.", "A password needs a user name."),
+    f.password && !f.username.trim() && t("Un mot de passe nécessite un nom d'utilisateur.", 'A password requires a username.'),
     f.tls && f.caFile.trim() && !f.caFile.trim().startsWith('/') && t('Le certificat doit être un chemin absolu.', 'The certificate must be an absolute path.'),
   ].filter(Boolean) as string[]
 
@@ -128,7 +128,7 @@ export function MqttSettings() {
         <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={f.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         <span>
           {t('Se connecter à un broker MQTT', 'Connect to an MQTT broker')}
-          <span className="block text-xs text-muted">{t('Par exemple le module complémentaire « Mosquitto broker » de Home Assistant.', 'For example the « Mosquitto broker » add-on of Home Assistant.')}</span>
+          <span className="block text-xs text-muted">{t('Par exemple le module complémentaire « Mosquitto broker » de Home Assistant.', 'For example, the "Mosquitto broker" add-on in Home Assistant.')}</span>
         </span>
       </label>
 
@@ -200,7 +200,7 @@ export function MqttSettings() {
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={f.discovery} onChange={(e) => set({ discovery: e.target.checked })} />
             <span>
               {t('Découverte automatique Home Assistant', 'Home Assistant discovery')}
-              <span className="block text-xs text-muted">{t('Chaque caméra apparaît comme un appareil : mouvement, connexion, enregistrement, interrupteur de détection et image du dernier mouvement.', 'Each camera appears as a device: motion, connection, recording, detection switch and picture of the last motion.')}</span>
+              <span className="block text-xs text-muted">{t('Chaque caméra apparaît comme un appareil : mouvement, connexion, enregistrement, interrupteur de détection et image du dernier mouvement.', 'Each camera appears as a device: motion, connection, recording, detection switch, and snapshot of the last motion.')}</span>
             </span>
           </label>
           <label className="text-xs font-medium text-muted">
@@ -216,7 +216,7 @@ export function MqttSettings() {
           {t('Enregistrer et se connecter', 'Save and connect')}
         </Button>
         <span className="text-xs text-muted">
-          {t('Topics : ', 'Topics: ')}<code>{f.topic_prefix || 'rustnvr'}/&lt;caméra&gt;/motion</code>, <code>…/status</code>, <code>…/snapshot</code>, <code>…/motion_detection/set</code>{t(' (ON/OFF).', ' (ON/OFF).')}
+          {t('Topics : ', 'Topics: ')}<code>{f.topic_prefix || 'rustnvr'}/&lt;{t('caméra', 'camera')}&gt;/motion</code>, <code>…/status</code>, <code>…/snapshot</code>, <code>…/motion_detection/set</code>{t(' (ON/OFF).', ' (ON/OFF).')}
         </span>
       </div>
     </div>

@@ -26,7 +26,7 @@ fn admin_only(principal: &Admin) -> Result<(), ApiError> {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "les sauvegardes sont réservées aux administrateurs",
+            "backups are restricted to administrators",
         ));
     }
     Ok(())
@@ -75,13 +75,11 @@ pub(crate) struct InspectRequest {
 
 fn decode(data: &str) -> Result<Vec<u8>, ApiError> {
     if data.len() > MAX_BACKUP * 4 / 3 + 4 {
-        return Err(ApiError::bad_request(
-            "fichier trop gros pour une sauvegarde",
-        ));
+        return Err(ApiError::bad_request("file too large for a backup"));
     }
     base64::engine::general_purpose::STANDARD
         .decode(data.trim())
-        .map_err(|_| ApiError::bad_request("fichier illisible (base64 attendu)"))
+        .map_err(|_| ApiError::bad_request("unreadable file (base64 expected)"))
 }
 
 /// `POST /backup/inspect`: what restoring this backup would do.
@@ -122,7 +120,7 @@ pub(crate) async fn restore(
 ) -> Result<Json<BackupRestored>, ApiError> {
     admin_only(&principal)?;
     if input.files.is_empty() && !input.motion {
-        return Err(ApiError::bad_request("rien à restaurer"));
+        return Err(ApiError::bad_request("nothing to restore"));
     }
     let data = decode(&input.data)?;
     let restored = control(&state)?

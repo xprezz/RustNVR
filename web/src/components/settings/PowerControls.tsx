@@ -18,11 +18,11 @@ function reasons(manager: PowerInfo['manager']): Record<Asked, string | null> {
     case 'systemd':
       return { restart: null, stop: null }
     case 'docker':
-      return { restart: null, stop: t('Sous Docker, le conteneur repartirait aussitôt : docker stop rustnvr.', 'Under Docker, the container would start again at once: docker stop rustnvr.') }
+      return { restart: null, stop: t('Sous Docker, le conteneur repartirait aussitôt : docker stop rustnvr.', 'Under Docker, the container would restart immediately: run "docker stop rustnvr".') }
     case 'home_assistant':
       return { restart: ha, stop: ha }
     default:
-      return { restart: t('RustNVR a été lancé à la main : rien ne le relancerait.', 'RustNVR was started by hand: nothing would start it again.'), stop: null }
+      return { restart: t('RustNVR a été lancé à la main : rien ne le relancerait.', 'RustNVR was started manually: nothing would restart it.'), stop: null }
   }
 }
 

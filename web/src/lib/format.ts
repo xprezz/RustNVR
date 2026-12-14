@@ -17,7 +17,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 }
 
 export function formatPercent(v: number | null | undefined): string {
-  return v === null || v === undefined ? '—' : `${nf0.format(v)} %`
+  return v === null || v === undefined ? '—' : t(`${nf0.format(v)} %`, `${nf0.format(v)}%`)
 }
 
 export function formatNumber(v: number | null | undefined, digits = 0): string {

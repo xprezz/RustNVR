@@ -20,15 +20,15 @@ export function RebootButton({ camera }: { camera: Camera }) {
   if (!camera.ptz) return null
   const reason = demo
     ? t('Indisponible en mode démo.', 'Not available in demo mode.')
-    : (readOnly ?? (!canManage ? t('Ce serveur ne permet pas de piloter les caméras.', 'This server cannot drive the cameras.') : busy ? t('Redémarrage demandé…', 'Restart asked…') : null))
+    : (readOnly ?? (!canManage ? t('Ce serveur ne permet pas de piloter les caméras.', 'This server cannot control cameras.') : busy ? t('Redémarrage demandé…', 'Restart requested…') : null))
   const reboot = async () => {
     setAsking(false)
     setBusy(true)
     try {
       const { message } = await rebootCamera(camera.id)
-      source.store.notify('info', t(`${camera.name} redémarre${message ? ` (${message})` : ''} : de retour dans une à deux minutes.`, `${camera.name} is restarting${message ? ` (${message})` : ''}: back in one or two minutes.`), camera.id)
+      source.store.notify('info', t(`${camera.name} redémarre${message ? ` (${message})` : ''} : de retour dans une à deux minutes.`, `${camera.name} is restarting${message ? ` (${message})` : ''}: back in 1–2 minutes.`), camera.id)
     } catch (e) {
-      source.store.notify('error', `${camera.name} : ${describeError(e)}`, camera.id)
+      source.store.notify('error', t(`${camera.name} : ${describeError(e)}`, `${camera.name}: ${describeError(e)}`), camera.id)
     } finally {
       setBusy(false)
     }
@@ -36,16 +36,16 @@ export function RebootButton({ camera }: { camera: Camera }) {
   return (
     <>
       <Button icon={<RotateCcw className="size-4" />} disabledReason={reason} onClick={() => setAsking(true)}>
-        {t('Redémarrer la caméra', 'Restart the camera')}
+        {t('Redémarrer la caméra', 'Restart camera')}
       </Button>
       <ConfirmDialog
         open={asking}
         danger
-        title={t('Redémarrer la caméra ?', 'Restart the camera?')}
+        title={t('Redémarrer la caméra ?', 'Restart camera?')}
         confirmLabel={t('Redémarrer', 'Restart')}
         message={t(
           `${camera.name} redémarre elle-même (par ONVIF) : pas d’image ni d’enregistrement pendant une à deux minutes. Il faut un compte administrateur de la caméra.`,
-          `${camera.name} restarts itself (through ONVIF): no picture nor recording for one or two minutes. It needs an administrator account of the camera.`,
+          `${camera.name} will reboot itself via ONVIF: no video or recording for 1–2 minutes. Requires an administrator account on the camera.`,
         )}
         onCancel={() => setAsking(false)}
         onConfirm={() => void reboot()}

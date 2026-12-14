@@ -60,9 +60,9 @@ function Actions({ camera, onDialog }: { camera: Camera; onDialog: (d: Dialog) =
   return (
     <div className="flex justify-end gap-1">
       <IconButton
-        label={t('Tester la connexion', 'Test the connection')}
+        label={t('Tester la connexion', 'Test connection')}
         icon={<PlugZap className="size-4" />}
-        disabledReason={demo ? t('Indisponible en mode démo.', 'Not available in demo mode.') : readOnly ? readOnly : manage ? null : t(`Utilisez « rustnvr probe --camera ${camera.id} ».`, `Use « rustnvr probe --camera ${camera.id} ».`)}
+        disabledReason={demo ? t('Indisponible en mode démo.', 'Not available in demo mode.') : readOnly ? readOnly : manage ? null : t(`Utilisez « rustnvr probe --camera ${camera.id} ».`, `Use "rustnvr probe --camera ${camera.id}".`)}
         onClick={() => void probe()}
       />
       <PauseButton camera={camera} compact />
@@ -133,10 +133,10 @@ function AudioToggle({ camera }: { camera: Camera }) {
 
 /** What the camera's sound looks like, for the recording column. */
 function audioText(c: Camera): string {
-  if (!c.record_audio) return t('Son non enregistré', 'Sound not recorded')
+  if (!c.record_audio) return t('Son non enregistré', 'Audio not recorded')
   const kind = (a: string) => (a.startsWith('mp4a') ? 'AAC' : a.startsWith('opus') ? t('G.711 converti en Opus', 'G.711 converted to Opus') : a)
-  if (c.audio) return t(`Son enregistré (${kind(c.audio)})`, `Sound recorded (${kind(c.audio)})`)
-  return c.status === 'online' ? t('Pas de son AAC ou G.711 reçu de la caméra', 'No AAC or G.711 sound received from the camera') : t('Son enregistré si la caméra en envoie', 'Sound recorded if the camera sends some')
+  if (c.audio) return t(`Son enregistré (${kind(c.audio)})`, `Audio recorded (${kind(c.audio)})`)
+  return c.status === 'online' ? t('Pas de son AAC ou G.711 reçu de la caméra', 'No AAC or G.711 audio received from camera') : t('Son enregistré si la caméra en envoie', 'Audio recorded if provided by camera')
 }
 
 /** Starts or stops the recording of every camera managed from the interface. */
@@ -158,12 +158,12 @@ function RecordAll({ cameras }: { cameras: Camera[] }) {
         source.store.upsertCamera(await setRecording(c, record))
       } catch (e) {
         failed++
-        source.store.notify('error', `${c.name} : ${describeError(e)}`, c.id)
+        source.store.notify('error', t(`${c.name} : ${describeError(e)}`, `${c.name}: ${describeError(e)}`), c.id)
       }
     }
     setBusy(false)
     const note = fixed > 0 ? t(` ${fixed} caméra(s) de config.toml inchangée(s).`, ` ${fixed} config.toml camera(s) unchanged.`) : ''
-    if (failed === 0) source.store.notify('info', t(`${record ? 'Enregistrement activé' : 'Enregistrement arrêté'} pour toutes les caméras de l'interface.${note}`, `${record ? 'Recording on' : 'Recording stopped'} for every camera of the interface.${note}`))
+    if (failed === 0) source.store.notify('info', t(`${record ? 'Enregistrement activé' : 'Enregistrement arrêté'} pour toutes les caméras de l'interface.${note}`, `${record ? 'Recording enabled' : 'Recording stopped'} for all UI-managed cameras.${note}`))
   }
   const reason = demo
     ? t('Indisponible en mode démo.', 'Not available in demo mode.')
@@ -258,7 +258,7 @@ export function CamerasPage() {
       ) : cameras.length === 0 ? (
         <Card>
           <EmptyState title={t('Aucune caméra configurée', 'No camera configured')} icon={<Video className="size-7" />}>
-            {t('Utilisez « Ajouter une caméra » pour générer la section à placer dans config.toml.', 'Use « Add a camera » to generate the section to put in config.toml.')}
+            {t('Utilisez « Ajouter une caméra » pour générer la section à placer dans config.toml.', 'Use "Add a camera" to generate the configuration block for config.toml.')}
           </EmptyState>
         </Card>
       ) : (
@@ -299,7 +299,7 @@ export function CamerasPage() {
                       <div className="text-muted">
                         {c.fps === null ? '—' : t(`${formatNumber(c.fps, 1)} i/s`, `${formatNumber(c.fps, 1)} fps`)} · {formatBitrate(c.bitrate_kbps)}
                       </div>
-                      <div className="text-muted">{t('Sous-flux : ', 'Sub stream: ')}{c.has_sub_stream ? (c.sub_status === 'online' ? t('en ligne (direct)', 'online (live view)') : t(`direct, ${c.sub_status ?? '—'}`, `live view, ${c.sub_status ?? '—'}`)) : 'aucun'}</div>
+                      <div className="text-muted">{t('Sous-flux : ', 'Sub-stream: ')}{c.has_sub_stream ? (c.sub_status === 'online' ? t('en ligne (direct)', 'online (live view)') : t(`direct, ${c.sub_status ?? '—'}`, `live view, ${c.sub_status ?? '—'}`)) : t('aucun', 'none')}</div>
                     </td>
                     <td className="px-4 py-3 text-xs">
                       <div className="mb-1 flex items-center gap-2">
@@ -370,7 +370,7 @@ export function CamerasPage() {
             <div className="space-y-1 text-sm">
               {dialog.state.ok.video ? (
                 <p className="text-ok">
-                  {t('Connexion réussie : ', 'Connected: ')}{dialog.state.ok.video.codec.toUpperCase()} {formatResolution(dialog.state.ok.video.width, dialog.state.ok.video.height)}{t(', première image après ', ', first picture after ')}{dialog.state.ok.video.time_to_key_frame_ms}{t(' ms.', ' ms.')}
+                  {t('Connexion réussie : ', 'Connected: ')}{dialog.state.ok.video.codec.toUpperCase()} {formatResolution(dialog.state.ok.video.width, dialog.state.ok.video.height)}{t(', première image après ', ', first frame after ')}{dialog.state.ok.video.time_to_key_frame_ms}{t(' ms.', ' ms.')}
                 </p>
               ) : (
                 <p className="text-warn">{t("La caméra répond mais n'annonce aucun flux H.264/H.265.", "The camera answers but announces no H.264/H.265 stream.")}</p>

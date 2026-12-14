@@ -87,12 +87,12 @@ function StatusPanel({ camera, liveAvailable, large }: { camera: Camera; liveAva
   let icon = <MonitorOff className={`${iconCls} text-muted`} aria-hidden />
   let title = t('Direct vidéo non disponible', 'Live video not available')
   let detail = liveAvailable
-    ? t('Aucune image pour le moment.', 'No picture yet.')
-    : t('Ce serveur RustNVR ne diffuse pas le direct (version antérieure). Les enregistrements sont visibles dans « Lecture ».', 'This RustNVR server does not stream the live view (older version). Recordings can be seen in « Playback ».')
+    ? t('Aucune image pour le moment.', 'No image yet.')
+    : t('Ce serveur RustNVR ne diffuse pas le direct (version antérieure). Les enregistrements sont visibles dans « Lecture ».', 'This RustNVR server does not stream live view (older version). Recordings can be viewed in "Playback".')
   if (camera.status === 'paused') {
     icon = <CirclePause className={`${iconCls} text-warn`} aria-hidden />
     title = t('Caméra en pause', 'Camera paused')
-    detail = t('Ni connexion ni enregistrement jusqu’à la reprise (bouton « Reprendre ») ou au prochain redémarrage de RustNVR.', 'No connection nor recording until it is resumed (« Resume » button) or RustNVR restarts.')
+    detail = t('Ni connexion ni enregistrement jusqu’à la reprise (bouton « Reprendre ») ou au prochain redémarrage de RustNVR.', 'No connection or recording until resumed ("Resume" button) or until RustNVR restarts.')
   } else if (camera.status === 'disabled') {
     icon = <CircleOff className={`${iconCls} text-muted`} aria-hidden />
     title = t('Caméra désactivée', 'Camera off')
@@ -131,7 +131,7 @@ function DemoPreview({ camera, animate }: { camera: Camera; animate: boolean }) 
       <div className="relative h-full w-full overflow-hidden bg-bg-2">
         <img src={picture} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" onError={() => setBroken(true)} />
         <div className="absolute top-10 left-2.5 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-warn uppercase" title={t('Photo libre de droits (CC0) : ce n’est pas une caméra.', 'Royalty-free photo (CC0): this is not a camera.')}>
-          {t('Image fixe · démo', 'Still picture · demo')}
+          {t('Image fixe · démo', 'Still image · demo')}
         </div>
         <div className="absolute bottom-2 left-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[10px] text-fg/90 tabular">
           {animate ? <Clock /> : '--:--:--'}

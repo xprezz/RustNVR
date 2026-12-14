@@ -240,7 +240,7 @@ pub(crate) async fn set_motion(
     }
     if settings.enabled && !state.ffmpeg_ok() {
         return Err(ApiError::unavailable(
-            "la détection de mouvement nécessite FFmpeg, qui n'a pas pu être lancé (voir live.ffmpeg)",
+            "motion detection requires FFmpeg, which could not be started (see live.ffmpeg)",
         ));
     }
     let control = control(&state)?;
@@ -422,7 +422,7 @@ fn admin_only(principal: Option<&axum::Extension<crate::auth::Principal>>) -> Re
         return Err(ApiError::new(
             axum::http::StatusCode::FORBIDDEN,
             "forbidden",
-            "les webhooks sont réservés aux administrateurs",
+            "webhooks are restricted to administrators",
         ));
     }
     Ok(())
@@ -453,7 +453,7 @@ pub(crate) async fn set_webhooks(
         return Err(ApiError::bad_request(problems.join("; ")));
     }
     if hooks.len() > 20 {
-        return Err(ApiError::bad_request("20 webhooks au plus"));
+        return Err(ApiError::bad_request("at most 20 webhooks allowed"));
     }
     let control = control(&state)?;
     control.set_webhooks(hooks).await?;
@@ -516,7 +516,7 @@ pub(crate) async fn install_update(
     let asked = tokio::task::spawn_blocking(move || {
         if !crate::self_update::available() {
             return Err(ApiError::bad_request(
-                "mise à jour depuis l'interface impossible ici : installation Docker ou faite sans install.sh",
+                "updating from the interface is not available here: Docker installation or installed without install.sh",
             ));
         }
         let now = unix_ms(SystemTime::now());
@@ -527,12 +527,11 @@ pub(crate) async fn install_update(
             return Err(ApiError::new(
                 axum::http::StatusCode::CONFLICT,
                 "conflict",
-                "une mise à jour est déjà en cours",
+                "an update is already in progress",
             ));
         }
-        crate::self_update::request(&version).map_err(|e| {
-            ApiError::unavailable(format!("demande de mise à jour impossible : {e}"))
-        })
+        crate::self_update::request(&version)
+            .map_err(|e| ApiError::unavailable(format!("cannot request update: {e}")))
     })
     .await
     .map_err(|e| ApiError::unavailable(e.to_string()))?;
@@ -601,7 +600,7 @@ pub(crate) async fn logs(
         return Err(ApiError::new(
             axum::http::StatusCode::FORBIDDEN,
             "forbidden",
-            "le journal est réservé aux administrateurs",
+            "logs are restricted to administrators",
         ));
     }
     let buffer = state

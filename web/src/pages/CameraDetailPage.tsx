@@ -158,7 +158,7 @@ export function CameraDetailPage({ id }: { id: string }) {
     return (
       <Card>
         <EmptyState title={t('Caméra introuvable', 'Camera not found')}>
-          {t('Aucune caméra « ', 'No camera « ')}{id} ». <Link to={back} className="text-accent hover:underline">{t('Retour à la liste', 'Back to the list')}</Link>
+          {t(`Aucune caméra « ${id} ».`, `No camera "${id}".`)} <Link to={back} className="text-accent hover:underline">{t('Retour à la liste', 'Back to list')}</Link>
         </EmptyState>
       </Card>
     )
@@ -170,8 +170,8 @@ export function CameraDetailPage({ id }: { id: string }) {
   const restreamBase = restreamPort ? `rtsp://${restreamHost(capabilities?.restream_local_only === true)}:${restreamPort}/${camera.id}` : null
   const restreamRows: [string, ReactNode][] = restreamBase
     ? [
-        [t('Republication RTSP', 'RTSP republication'), <code key="main" className="select-all">{restreamBase}</code>],
-        ...(camera.has_sub_stream ? [[t('Republication RTSP (sous-flux)', 'RTSP republication (sub stream)'), <code key="sub" className="select-all">{`${restreamBase}/sub`}</code>] as [string, ReactNode]] : []),
+        [t('Republication RTSP', 'RTSP restream'), <code key="main" className="select-all">{restreamBase}</code>],
+        ...(camera.has_sub_stream ? [[t('Republication RTSP (sous-flux)', 'RTSP restream (sub-stream)'), <code key="sub" className="select-all">{`${restreamBase}/sub`}</code>] as [string, ReactNode]] : []),
       ]
     : []
   const tech: [string, ReactNode][] = [
@@ -179,8 +179,8 @@ export function CameraDetailPage({ id }: { id: string }) {
     [t('Résolution', 'Resolution'), formatResolution(camera.width, camera.height)],
     [t('Images par seconde (mesurées)', 'Frames per second (measured)'), camera.fps === null ? '—' : formatNumber(camera.fps, 1)],
     [t('Débit reçu', 'Received bitrate'), formatBitrate(camera.bitrate_kbps)],
-    [t('Son', 'Sound'), camera.audio ? `${camera.audio}${camera.audio.startsWith('opus') ? t(' (G.711 de la caméra converti)', ' (G.711 of the camera converted)') : ''}, ${camera.record_audio ? t('enregistré', 'recorded') : t('non enregistré', 'not recorded')}` : camera.record_audio ? t('aucun son AAC ou G.711 reçu', 'no AAC or G.711 sound received') : t('non enregistré', 'not recorded')],
-    [t('En ligne depuis', 'Online for'), camera.online_since_ms ? formatDateTime(camera.online_since_ms) : '—'],
+    [t('Son', 'Audio'), camera.audio ? `${camera.audio}${camera.audio.startsWith('opus') ? t(' (G.711 de la caméra converti)', ' (converted from camera G.711)') : ''}, ${camera.record_audio ? t('enregistré', 'recorded') : t('non enregistré', 'not recorded')}` : camera.record_audio ? t('aucun son AAC ou G.711 reçu', 'no AAC or G.711 audio received') : t('non enregistré', 'not recorded')],
+    [t('En ligne depuis', 'Online since'), camera.online_since_ms ? formatDateTime(camera.online_since_ms) : '—'],
     [t('Durée enregistrée aujourd’hui', 'Recorded today'), <TodayRecordedDuration cameraId={camera.id} />],
   ]
 
@@ -200,7 +200,7 @@ export function CameraDetailPage({ id }: { id: string }) {
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             <CameraStatusBadge status={camera.status} demo={demo} />
             {camera.night && (
-              <span className="inline-flex items-center gap-1" title={t('L’image est en noir et blanc : la caméra filme en infrarouge.', 'The picture is black and white: the camera films in infrared.')}>
+              <span className="inline-flex items-center gap-1" title={t('L’image est en noir et blanc : la caméra filme en infrarouge.', 'The image is black and white: the camera is filming in infrared.')}>
                 <Moon className="size-3.5" aria-hidden />
                 {t('Vision nocturne', 'Night vision')}
               </span>
@@ -331,7 +331,7 @@ export function CameraDetailPage({ id }: { id: string }) {
         )}
         {tab === 'detection' && (
           <Card>
-            <CardHeader title={t('Détection de mouvement', 'Motion detection')} subtitle={t("Différence d'images en niveaux de gris, zones en coordonnées relatives à l'image", "Greyscale picture difference, zones in picture-relative coordinates")} />
+            <CardHeader title={t('Détection de mouvement', 'Motion detection')} subtitle={t("Différence d'images en niveaux de gris, zones en coordonnées relatives à l'image", 'Grayscale frame differencing, zones in image-relative coordinates')} />
             <div className="p-4">
               <MotionPanel camera={camera} />
             </div>
@@ -351,22 +351,22 @@ export function CameraDetailPage({ id }: { id: string }) {
             <div className="px-4 py-2">
               <InfoList
                 items={[
-                  [t('Identifiant', 'Username'), camera.id],
+                  [t('Identifiant', 'ID'), camera.id],
                   [t('Nom', 'Name'), camera.name],
-                  [t('Activée', 'On'), camera.enabled ? t('Oui', 'Yes') : t('Non', 'No')],
+                  [t('Activée', 'Enabled'), camera.enabled ? t('Oui', 'Yes') : t('Non', 'No')],
                   [t('Flux principal', 'Main stream'), camera.endpoint],
-                  [t('Sous-flux', 'Sub stream'), camera.has_sub_stream ? t(`Connecté pour le direct (${camera.sub_status ?? '—'})`, `Connected for the live view (${camera.sub_status ?? '—'})`) : t('Aucun', 'None')],
+                  [t('Sous-flux', 'Sub-stream'), camera.has_sub_stream ? t(`Connecté pour le direct (${camera.sub_status ?? '—'})`, `Connected for live view (${camera.sub_status ?? '—'})`) : t('Aucun', 'None')],
                   [t('Enregistrement continu', 'Continuous recording'), camera.recording_enabled ? t('Oui', 'Yes') : t('Non', 'No')],
                   ...restreamRows,
                 ]}
               />
               <p className="py-3 text-xs text-muted">
-                {t("Le chemin RTSP et les identifiants ne sont jamais renvoyés par l'API.", "The RTSP path and the credentials are never returned by the API.")}
+                {t("Le chemin RTSP et les identifiants ne sont jamais renvoyés par l'API.", 'The RTSP path and credentials are never returned by the API.')}
                 {restreamBase &&
                   t(
                     ' Les adresses de republication sont à donner à Home Assistant, Frigate ou VLC à la place de celle de la caméra (RTSP sur TCP ; identifiant et mot de passe de la republication s’il y en a)',
-                    ' Give the republication addresses to Home Assistant, Frigate or VLC instead of the address of the camera (RTSP over TCP; user name and password of the republication if any)',
-                  ) + (capabilities?.restream_local_only ? t(' ; utilisables depuis la machine de RustNVR seulement.', '; usable from the machine running RustNVR only.') : '.')}
+                    ' Use the restream URLs in Home Assistant, Frigate, or VLC instead of the camera URL (RTSP over TCP; with the restream username and password if configured)',
+                  ) + (capabilities?.restream_local_only ? t(' ; utilisables depuis la machine de RustNVR seulement.', '; accessible from the RustNVR host only.') : '.')}
               </p>
             </div>
           </Card>

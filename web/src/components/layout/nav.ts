@@ -5,7 +5,7 @@ export const NAV_ITEMS = [
   { to: '/', label: t("Vue d'ensemble", "Overview"), icon: LayoutDashboard },
   { to: '/cameras', label: t('Caméras', 'Cameras'), icon: Video },
   { to: '/events', label: t('Événements', 'Events'), icon: Activity },
-  { to: '/images', label: t('Images', 'Pictures'), icon: Images },
+  { to: '/images', label: t('Images', 'Images'), icon: Images },
   { to: '/videos', label: t('Vidéos', 'Videos'), icon: Film },
   { to: '/playback', label: t('Lecture', 'Playback'), icon: CirclePlay },
   { to: '/mur', label: t("Mur d'écrans", "Video wall"), icon: MonitorPlay },

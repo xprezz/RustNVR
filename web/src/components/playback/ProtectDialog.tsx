@@ -120,7 +120,7 @@ export function ProtectDialog({ open, onClose, onProtected, cameras, initialCame
         {span !== null && span > 0 && !invalid && <p className="text-xs text-muted">{t('Durée protégée : ', 'Protected length: ')}{formatDuration(span)}.</p>}
         {error && <p className="text-err">{error}</p>}
         <p className="text-xs text-muted">
-          {t('Les enregistrements de cette période ne seront jamais effacés, ni par la rétention, ni quand la place manque, jusqu’à « Ne plus protéger ». Ils restent sur chaque point de stockage où ils existent.', 'The recordings of this period will never be deleted, neither by retention nor when space runs out, until « Stop protecting ». They stay on each storage destination where they exist.')}
+          {t('Les enregistrements de cette période ne seront jamais effacés, ni par la rétention, ni quand la place manque, jusqu’à « Ne plus protéger ». Ils restent sur chaque point de stockage où ils existent.', 'Recordings from this period will never be deleted by retention or low-space cleanup until you click "Stop protecting". They remain on every storage destination where they exist.')}
         </p>
       </div>
     </Modal>
@@ -159,13 +159,13 @@ export function ProtectedList({
   }
   return (
     <Card>
-      <CardHeader title={t('Enregistrements protégés', 'Protected recordings')} subtitle={t('Jamais effacés par la rétention ni par manque de place', 'Never deleted by retention nor by lack of space')} icon={<Shield className="size-4" />} />
+      <CardHeader title={t('Enregistrements protégés', 'Protected recordings')} subtitle={t('Jamais effacés par la rétention ni par manque de place', 'Never deleted by retention or low-space cleanup')} icon={<Shield className="size-4" />} />
       {error && !list ? (
         <ErrorState compact error={error} onRetry={onReload} />
       ) : !list ? (
         <LoadingState compact />
       ) : list.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted">{t('Aucun. Le bouton « Protéger » garde un passage important au-delà de la rétention.', 'None. The « Protect » button keeps an important moment beyond the retention.')}</p>
+        <p className="px-4 py-3 text-sm text-muted">{t('Aucun. Le bouton « Protéger » garde un passage important au-delà de la rétention.', 'None. Use the "Protect" button to keep an important clip beyond the retention period.')}</p>
       ) : (
         <ul className="divide-y divide-line">
           {list.map((p) => (
@@ -175,7 +175,7 @@ export function ProtectedList({
                 {formatDateTime(p.start_ms)} → {formatDateTime(p.end_ms)}
               </span>
               <span className="text-xs text-muted">{formatDuration(p.end_ms - p.start_ms)}</span>
-              {p.note && <span className="text-muted">« {p.note} »</span>}
+              {p.note && <span className="text-muted">{t(`« ${p.note} »`, `"${p.note}"`)}</span>}
               <span className="ml-auto flex gap-2">
                 <Button size="sm" onClick={() => onPlay(p)}>
                   {t('Lire', 'Play')}

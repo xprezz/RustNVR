@@ -19,13 +19,13 @@ import type { CapturePicture, DetectedObject, ReplayResult } from '../types/api'
 function describe(found: DetectedObject[], kept: string[]): string {
   if (found.length === 0) return t('rien', 'nothing')
   return found
-    .map((o) => `${objectLabel(o.label)} ${Math.round(o.score * 100)} %${kept.includes(o.label) ? '' : t(' (ne compte pas)', ' (does not count)')}`)
+    .map((o) => `${objectLabel(o.label)} ${t(`${Math.round(o.score * 100)} %`, `${Math.round(o.score * 100)}%`)}${kept.includes(o.label) ? '' : t(' (ne compte pas)', ' (filtered out)')}`)
     .join(', ')
 }
 
 function source(p: CapturePicture): string {
-  if (p.line) return t(`Ligne « ${p.line} »`, `Line « ${p.line} »`)
-  if (p.event) return t(`Événement ${p.event} · image ${p.picture ?? 1}`, `Event ${p.event} · picture ${p.picture ?? 1}`)
+  if (p.line) return t(`Ligne « ${p.line} »`, `Line "${p.line}"`)
+  if (p.event) return t(`Événement ${p.event} · image ${p.picture ?? 1}`, `Event ${p.event} · image ${p.picture ?? 1}`)
   return t('Essai', 'Test')
 }
 
@@ -42,7 +42,7 @@ function Boxes({ objects, className, labels }: { objects: DetectedObject[]; clas
           >
             {labels && (
               <span className="absolute -top-5 left-0 rounded bg-accent px-1 text-[10px] whitespace-nowrap text-white">
-                {objectLabel(o.label)} {Math.round(o.score * 100)} %
+                {objectLabel(o.label)} {t(`${Math.round(o.score * 100)} %`, `${Math.round(o.score * 100)}%`)}
               </span>
             )}
           </div>
@@ -68,7 +68,7 @@ function Viewer({ camera, day, pictures, index, onIndex, onClose, onDeleted, aiA
     setNow(null)
     setError(null)
   }, [index])
-  const analyseReason = !aiActive ? t('Reconnaissance d’objets arrêtée (Paramètres → Intelligence artificielle).', 'Object recognition off (Settings → Artificial intelligence).') : !admin ? t('Réservé aux administrateurs.', 'Administrators only.') : busy ? t('Analyse…', 'Analysing…') : null
+  const analyseReason = !aiActive ? t('Reconnaissance d’objets arrêtée (Paramètres → Intelligence artificielle).', 'Object recognition off (Settings → Artificial intelligence).') : !admin ? t('Réservé aux administrateurs.', 'Administrators only.') : busy ? t('Analyse…', 'Analyzing…') : null
   const deleteReason = !admin ? t('Réservé aux administrateurs.', 'Administrators only.') : deleting ? t('Suppression…', 'Deleting…') : null
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -120,18 +120,18 @@ function Viewer({ camera, day, pictures, index, onIndex, onClose, onDeleted, aiA
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center gap-2">
-          <Button size="sm" icon={<ChevronLeft className="size-4" />} disabledReason={index === 0 ? t('Première image.', 'First picture.') : null} onClick={() => onIndex(index - 1)}>
+          <Button size="sm" icon={<ChevronLeft className="size-4" />} disabledReason={index === 0 ? t('Première image.', 'First image.') : null} onClick={() => onIndex(index - 1)}>
             {t('Précédente', 'Previous')}
           </Button>
           <span className="tabular px-1 text-xs text-muted">
             {index + 1} / {pictures.length}
           </span>
-          <Button size="sm" icon={<ChevronRight className="size-4" />} disabledReason={index >= pictures.length - 1 ? t('Dernière image.', 'Last picture.') : null} onClick={() => onIndex(index + 1)}>
+          <Button size="sm" icon={<ChevronRight className="size-4" />} disabledReason={index >= pictures.length - 1 ? t('Dernière image.', 'Last image.') : null} onClick={() => onIndex(index + 1)}>
             {t('Suivante', 'Next')}
           </Button>
           <span className="flex-1" />
           <Button size="sm" variant="primary" icon={<Sparkles className="size-4" />} disabledReason={analyseReason} onClick={() => void analyse()}>
-            {now ? t('Analyser de nouveau', 'Analyse again') : t('Analyser avec l’IA', 'Analyse with the AI')}
+            {now ? t('Analyser de nouveau', 'Analyze again') : t('Analyser avec l’IA', 'Analyze with AI')}
           </Button>
           <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} disabledReason={deleteReason} onClick={() => setConfirming(true)}>
             {t('Supprimer', 'Delete')}
@@ -166,15 +166,15 @@ function Viewer({ camera, day, pictures, index, onIndex, onClose, onDeleted, aiA
           )}
           {error && <p className="text-err">{error}</p>}
           <p className="text-xs text-muted">
-            {t('Pointillés : trouvé à l’époque ; trait plein : trouvé maintenant. Clavier : ← → images, A analyser, Suppr supprimer.', 'Dashed: found then; solid: found now. Keyboard: ← → pictures, A analyse, Delete delete.')}
+            {t('Pointillés : trouvé à l’époque ; trait plein : trouvé maintenant. Clavier : ← → images, A analyser, Suppr supprimer.', 'Dashed: detected originally; solid: detected now. Keyboard: ← → navigate, A analyze, Delete remove.')}
           </p>
         </div>
       </div>
       <ConfirmDialog
         open={confirming}
         danger
-        title={t('Supprimer cette image ?', 'Delete this picture?')}
-        message={t('L’image et ce que l’IA y a trouvé sont effacés pour de bon. L’événement et sa vidéo restent.', 'The picture and what the AI found in it are erased for good. The event and its video stay.')}
+        title={t('Supprimer cette image ?', 'Delete this image?')}
+        message={t('L’image et ce que l’IA y a trouvé sont effacés pour de bon. L’événement et sa vidéo restent.', 'The image and its AI detections will be permanently deleted. The event and its video remain.')}
         confirmLabel={t('Supprimer', 'Delete')}
         onConfirm={() => void remove()}
         onCancel={() => setConfirming(false)}
@@ -219,7 +219,7 @@ export function ImagesPage() {
   const all = pictures.data ?? []
   const shown = all.map((p, i) => ({ p, i })).filter(({ p }) => !onlyFound || p.kept.length > 0)
 
-  const header = <PageHeader title={t('Images', 'Pictures')} description={t('Images analysées par l’IA et ce qu’elle y a trouvé. Cliquez sur une image pour l’agrandir et la faire analyser de nouveau avec les réglages actuels.', 'Pictures analysed by the AI and what it found. Click a picture to enlarge it and have it analysed again with the current settings.')} />
+  const header = <PageHeader title={t('Images', 'Images')} description={t('Images analysées par l’IA et ce qu’elle y a trouvé. Cliquez sur une image pour l’agrandir et la faire analyser de nouveau avec les réglages actuels.', 'Images analyzed by AI and their detections. Click an image to enlarge it and re-analyze it with the current settings.')} />
   if (demo) {
     return (
       <>
@@ -239,9 +239,9 @@ export function ImagesPage() {
         <LoadingState />
       ) : list.length === 0 ? (
         <Card>
-          <EmptyState title={t('Aucune image gardée', 'No kept picture')} icon={<Images className="size-7" />}>
+          <EmptyState title={t('Aucune image gardée', 'No saved images')} icon={<Images className="size-7" />}>
             <p className="max-w-md text-sm text-muted">
-              {t('Cochez « Garder les images analysées » dans ', 'Tick « Keep the analysed pictures » in ')}
+              {t('Cochez « Garder les images analysées » dans ', 'Check "Keep analyzed images" in ')}
               <Link to="/settings?section=ai" className="text-accent hover:underline">
                 {t('Paramètres → Intelligence artificielle', 'Settings → Artificial intelligence')}
               </Link>
@@ -267,14 +267,14 @@ export function ImagesPage() {
               <select className="mt-1 block h-9 rounded-md border border-line bg-bg-2 px-2 text-sm" value={chosenDay ?? ''} onChange={(e) => setDay(e.target.value)}>
                 {camDays.map((d) => (
                   <option key={d.day} value={d.day}>
-                    {d.day} · {d.count} {t('images', 'pictures')} · {formatBytes(d.bytes)}
+                    {d.day} · {d.count} {t('images', 'images')} · {formatBytes(d.bytes)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex h-9 items-center gap-2 text-sm">
               <input type="checkbox" className="size-4 accent-accent" checked={onlyFound} onChange={(e) => setOnlyFound(e.target.checked)} />
-              {t('Seulement avec un objet', 'Only with an object')}
+              {t('Seulement avec un objet', 'Only with detected objects')}
             </label>
           </div>
           {pictures.error ? (
@@ -288,8 +288,8 @@ export function ImagesPage() {
                   {admin && (
                     <button
                       type="button"
-                      aria-label={t(`Supprimer l’image de ${formatTime(p.at_ms, true)}`, `Delete the picture of ${formatTime(p.at_ms, true)}`)}
-                      title={t('Supprimer cette image', 'Delete this picture')}
+                      aria-label={t(`Supprimer l’image de ${formatTime(p.at_ms, true)}`, `Delete image from ${formatTime(p.at_ms, true)}`)}
+                      title={t('Supprimer cette image', 'Delete this image')}
                       onClick={() => setToDelete(p)}
                       className="absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-md bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-err focus-visible:opacity-100"
                     >
@@ -313,14 +313,14 @@ export function ImagesPage() {
             </ul>
           )}
           {gridError && <p className="text-sm text-err">{gridError}</p>}
-          {shown.length === 0 && pictures.data && <p className="text-sm text-muted">{t('Aucune image avec un objet sur cette journée.', 'No picture with an object on this day.')}</p>}
+          {shown.length === 0 && pictures.data && <p className="text-sm text-muted">{t('Aucune image avec un objet sur cette journée.', 'No images with detected objects on this day.')}</p>}
         </div>
       )}
       <ConfirmDialog
         open={toDelete !== null}
         danger
-        title={t('Supprimer cette image ?', 'Delete this picture?')}
-        message={t('L’image et ce que l’IA y a trouvé sont effacés pour de bon. L’événement et sa vidéo restent.', 'The picture and what the AI found in it are erased for good. The event and its video stay.')}
+        title={t('Supprimer cette image ?', 'Delete this image?')}
+        message={t('L’image et ce que l’IA y a trouvé sont effacés pour de bon. L’événement et sa vidéo restent.', 'The image and its AI detections will be permanently deleted. The event and its video remain.')}
         confirmLabel={t('Supprimer', 'Delete')}
         onConfirm={() => toDelete && void removeTile(toDelete)}
         onCancel={() => setToDelete(null)}

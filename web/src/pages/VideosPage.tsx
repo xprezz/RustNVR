@@ -317,7 +317,7 @@ export function VideosPage() {
           toDelete
             ? t(
                 `La vidéo de ${formatTime(toDelete.rec.start_ms)} à ${formatTime(toDelete.rec.end_ms)} est effacée pour de bon de ce stockage. Les événements restent, sans cette vidéo.`,
-                `The video from ${formatTime(toDelete.rec.start_ms)} to ${formatTime(toDelete.rec.end_ms)} is erased for good from this storage. The events stay, without this video.`,
+                `The video from ${formatTime(toDelete.rec.start_ms)} to ${formatTime(toDelete.rec.end_ms)} will be permanently deleted from this storage. Events remain, without this video.`,
               )
             : ''
         }

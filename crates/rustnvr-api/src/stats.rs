@@ -125,12 +125,12 @@ pub(crate) async fn stats(
 ) -> Result<Json<StatsDto>, ApiError> {
     let days = q.days.unwrap_or(7);
     if days != 7 && days != 30 {
-        return Err(ApiError::bad_request("days : 7 ou 30"));
+        return Err(ApiError::bad_request("days must be 7 or 30"));
     }
     let db = state
         .database
         .get()
-        .ok_or_else(|| ApiError::unavailable("base de données indisponible : pas d'événements"))?;
+        .ok_or_else(|| ApiError::unavailable("database unavailable: no events"))?;
     let now = unix_ms(std::time::SystemTime::now());
     let mut events = db
         .event_summaries(now - i64::from(days) * DAY_MS, now + 1)
@@ -256,12 +256,12 @@ pub(crate) async fn crossings(
 ) -> Result<Json<CrossingsDto>, ApiError> {
     let days = q.days.unwrap_or(7);
     if days != 7 && days != 30 {
-        return Err(ApiError::bad_request("days : 7 ou 30"));
+        return Err(ApiError::bad_request("days must be 7 or 30"));
     }
     let db = state
         .database
         .get()
-        .ok_or_else(|| ApiError::unavailable("base de données indisponible"))?;
+        .ok_or_else(|| ApiError::unavailable("database unavailable"))?;
     let now = unix_ms(std::time::SystemTime::now());
     let mut list = db
         .crossings(now - i64::from(days) * DAY_MS, now + 1)

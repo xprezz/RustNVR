@@ -167,8 +167,8 @@ pub async fn make_video(
             .kill_on_drop(true);
         let output = tokio::time::timeout_at(deadline, cmd.output())
             .await
-            .map_err(|_| "conversion trop longue, abandonnée".to_owned())?
-            .map_err(|e| format!("FFmpeg n'a pas pu être lancé : {e}"))?;
+            .map_err(|_| "conversion timed out and was aborted".to_owned())?
+            .map_err(|e| format!("FFmpeg could not be started: {e}"))?;
         if output.status.success() {
             Ok(())
         } else {

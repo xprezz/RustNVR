@@ -373,14 +373,14 @@ pub(crate) async fn usage(
         "7d" => ("7d", 7 * 86_400_000, 30 * MINUTE_MS),
         other => {
             return Err(ApiError::bad_request(format!(
-                "period {other:?} : 1h, 24h ou 7d"
+                "invalid period {other:?}: expected 1h, 24h, or 7d"
             )));
         }
     };
     let db = state
         .database
         .get()
-        .ok_or_else(|| ApiError::unavailable("base de données indisponible"))?;
+        .ok_or_else(|| ApiError::unavailable("database unavailable"))?;
     let to_ms = crate::state::unix_ms(std::time::SystemTime::now());
     let from_ms = to_ms - span;
     let from_ms = from_ms - from_ms.rem_euclid(step);

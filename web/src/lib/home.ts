@@ -11,7 +11,7 @@ export const HOME_PAGES = [
   { to: '/', label: t("Vue d'ensemble", 'Overview') },
   { to: '/mur', label: t("Mur d'écrans", 'Video wall') },
   { to: '/events', label: t('Événements', 'Events') },
-  { to: '/images', label: t('Images', 'Pictures') },
+  { to: '/images', label: t('Images', 'Images') },
   { to: '/playback', label: t('Lecture', 'Playback') },
 ] as const
 

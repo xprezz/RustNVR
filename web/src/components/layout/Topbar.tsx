@@ -165,7 +165,10 @@ export function Topbar() {
         .filter((d) => d.recordings_bytes != null)
         .map((d) => {
           const pct = diskPercent(d.disk)
-          return `${d.name} : ${formatBytes(d.recordings_bytes)}${pct !== null ? t(` (disque à ${formatNumber(pct)} %)`, ` (disk at ${formatNumber(pct)} %)`) : ''}`
+          return t(
+            `${d.name} : ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disque à ${formatNumber(pct)} %)` : ''}`,
+            `${d.name}: ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disk at ${formatNumber(pct)}%)` : ''}`,
+          )
         })
         .join('\n')
     : ''
@@ -197,7 +200,7 @@ export function Topbar() {
           <Metric
             label="CPU"
             value={formatPercent(cpu)}
-            title={t(`${who} : pourcentage d’un cœur (200 % = deux cœurs occupés).`, `${who}: percent of one core (200 % = two busy cores).`)}
+            title={t(`${who} : pourcentage d’un cœur (200 % = deux cœurs occupés).`, `${who}: percentage of one core (200% = two busy cores).`)}
           />
           <Metric
             label="RAM"
@@ -213,8 +216,11 @@ export function Topbar() {
               label="GPU"
               value={formatPercent(busiest?.busy_percent)}
               title={[
-                t('Occupation de toute la carte (tous ses utilisateurs, CodeProject.AI compris) :', 'Busy share of the whole card (all its users, CodeProject.AI included):'),
-                ...gpus.map((g) => `${g.name} : ${g.busy_percent === null ? t('occupation inconnue', 'busy share unknown') : formatPercent(g.busy_percent)} · ${gpuStatusLabel(g)}`),
+                t('Occupation de toute la carte (tous ses utilisateurs, CodeProject.AI compris) :', 'Utilization of the whole GPU (all processes, including CodeProject.AI):'),
+                ...gpus.map((g) => t(
+                  `${g.name} : ${g.busy_percent === null ? 'occupation inconnue' : formatPercent(g.busy_percent)} · ${gpuStatusLabel(g)}`,
+                  `${g.name}: ${g.busy_percent === null ? 'utilization unknown' : formatPercent(g.busy_percent)} · ${gpuStatusLabel(g)}`,
+                )),
               ].join('\n')}
             />
           )}

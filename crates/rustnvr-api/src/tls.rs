@@ -177,7 +177,7 @@ pub fn server_config(cert: &Path, key: &Path) -> Result<(Arc<ServerConfig>, Stri
             .map_err(|e| e.to_string())?
             .with_no_client_auth()
             .with_single_cert(certs, key)
-            .map_err(|e| format!("certificat ou clé HTTPS invalide : {e}"))?;
+            .map_err(|e| format!("invalid HTTPS certificate or key: {e}"))?;
     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
     Ok((Arc::new(config), print))
 }

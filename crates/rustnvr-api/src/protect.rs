@@ -51,7 +51,7 @@ pub(crate) struct ProtectInput {
 
 fn database(state: &ApiState) -> Result<&Database, ApiError> {
     state.database.get().ok_or_else(|| {
-        ApiError::unavailable("base de données indisponible : protection impossible")
+        ApiError::unavailable("database unavailable: protection disabled")
     })
 }
 
@@ -79,20 +79,22 @@ pub(crate) async fn protect(
 ) -> Result<(StatusCode, Json<ProtectedDto>), ApiError> {
     if state.camera(&input.camera).is_none() {
         return Err(ApiError::not_found(format!(
-            "aucune caméra {:?}",
+            "no camera {:?}",
             input.camera
         )));
     }
     if input.end_ms <= input.start_ms {
-        return Err(ApiError::bad_request("la fin doit être après le début"));
+        return Err(ApiError::bad_request("end time must be after start time"));
     }
     if input.end_ms - input.start_ms > MAX_PROTECTED_MS {
-        return Err(ApiError::bad_request("31 jours au plus par protection"));
+        return Err(ApiError::bad_request(
+            "at most 31 days per protected range",
+        ));
     }
     let note = input.note.trim();
     if note.chars().count() > MAX_NOTE {
         return Err(ApiError::bad_request(
-            "note trop longue (200 caractères au plus)",
+            "note is too long (at most 200 characters)",
         ));
     }
     let p = database(&state)?
@@ -122,6 +124,6 @@ pub(crate) async fn unprotect(
         tracing::info!(id, "recordings no longer protected");
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(ApiError::not_found(format!("aucune protection {id}")))
+        Err(ApiError::not_found(format!("no protected range {id}")))
     }
 }
