@@ -31,12 +31,18 @@ pub use media::{
 pub use rtsp::{Credentials, RtspTarget, RtspTargetError};
 pub use secret::Secret;
 
-/// The running version as releases are named (`2026.11.03`). Cargo's
+/// The running version as releases are named (`2026.11.03`, or
+/// `2026.12.01-windows.4` when built with `RUSTNVR_RELEASE_VERSION`). Cargo's
 /// version cannot have a leading zero (`2026.11.3`); the release number is
 /// shown on two digits like the tags.
 pub fn release_version() -> &'static str {
-    static VERSION: std::sync::LazyLock<String> =
-        std::sync::LazyLock::new(|| release_name(env!("CARGO_PKG_VERSION")));
+    static VERSION: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let raw = option_env!("RUSTNVR_RELEASE_VERSION")
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or(env!("CARGO_PKG_VERSION"));
+        release_name(raw.trim_start_matches(['v', 'V']))
+    });
     &VERSION
 }
 
@@ -68,6 +74,8 @@ mod tests {
         assert_eq!(release_name("2026.11.3"), "2026.11.03");
         assert_eq!(release_name("2026.11.12"), "2026.11.12");
         assert_eq!(release_name("2026.11.4-rc1"), "2026.11.04-rc1");
+        assert_eq!(release_name("2026.12.1-windows.4"), "2026.12.01-windows.4");
+        assert_eq!(release_name("2026.12.01-windows.4"), "2026.12.01-windows.4");
         assert_eq!(release_name("0.2.1"), "0.2.1");
         assert!(release_version().starts_with("20"));
         assert!(!config::is_newer_version(

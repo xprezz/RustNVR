@@ -35,13 +35,20 @@ fn current() -> String {
 
 /// How this RustNVR runs, for the installation instructions.
 pub(super) fn install_kind() -> &'static str {
-    if Path::new("/.dockerenv").exists() {
-        "docker"
-    } else if std::env::var_os("INVOCATION_ID").is_some() {
-        // Set by systemd for the processes of a service.
-        "systemd"
-    } else {
-        "other"
+    #[cfg(windows)]
+    {
+        "windows"
+    }
+    #[cfg(not(windows))]
+    {
+        if Path::new("/.dockerenv").exists() {
+            "docker"
+        } else if std::env::var_os("INVOCATION_ID").is_some() {
+            // Set by systemd for the processes of a service.
+            "systemd"
+        } else {
+            "other"
+        }
     }
 }
 
@@ -66,8 +73,8 @@ async fn latest(config: &UpdatesConfig, repository: &str) -> Result<Option<Relea
         .map_err(|e| e.to_string())?;
     let mut request = client.get(&api).header("Accept", "application/json");
     if let Some(name) = &config.token_env {
-        let token = std::env::var(name)
-            .map_err(|_| format!("variable d'environnement {name:?} absente"))?;
+        let token =
+            std::env::var(name).map_err(|_| format!("environment variable {name:?} is not set"))?;
         let scheme = if api.starts_with("https://api.github.com/") {
             "Bearer"
         } else {
@@ -78,28 +85,28 @@ async fn latest(config: &UpdatesConfig, repository: &str) -> Result<Option<Relea
     let response = request
         .send()
         .await
-        .map_err(|e| format!("dépôt injoignable : {e}"))?;
+        .map_err(|e| format!("repository unreachable: {e}"))?;
     match response.status().as_u16() {
         200 => {}
         404 => return Ok(None),
         401 | 403 => {
             return Err(
-                "accès refusé par le dépôt (dépôt privé : jeton à donner par updates.token_env)"
+                "access denied by the repository (for a private repository, set a token via updates.token_env)"
                     .to_owned(),
             );
         }
-        code => return Err(format!("réponse inattendue du dépôt ({code})")),
+        code => return Err(format!("unexpected response from the repository ({code})")),
     }
     // A release description is a few KiB; 1 MiB leaves plenty of room.
     let (body, cut) = super::webhooks::read_capped(response, 1 << 20)
         .await
-        .map_err(|e| format!("réponse illisible du dépôt : {e}"))?;
+        .map_err(|e| format!("unreadable response from the repository: {e}"))?;
     if cut {
-        return Err("réponse du dépôt trop grande".to_owned());
+        return Err("response from the repository is too large".to_owned());
     }
     serde_json::from_slice::<Release>(&body)
         .map(Some)
-        .map_err(|e| format!("réponse illisible du dépôt : {e}"))
+        .map_err(|e| format!("unreadable response from the repository: {e}"))
 }
 
 /// Checks the configured repository and records the result for the API.

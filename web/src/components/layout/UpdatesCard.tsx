@@ -15,21 +15,42 @@ import { ErrorState, LoadingState } from '../ui/States'
 import { t } from '../../lib/i18n'
 
 /** How to install the new version, depending on how RustNVR runs. */
-const INSTALL: Record<UpdateStatus['install'], { title: string; steps: string }> = {
-  docker: {
-    title: t('RustNVR tourne sous Docker', 'RustNVR runs in Docker'),
-    steps:
-      t("Image publiée (ghcr.io/guiyomee/rustnvr), dans le dossier de compose.yaml :\n  docker compose pull && docker compose up -d\nPortainer : Stacks → rustnvr → « Update the stack » avec « Re-pull image ».\nImage construite depuis le code : « Pull and redeploy » en forçant la reconstruction, ou :\n  git pull && docker compose up -d --build", 'Published image (ghcr.io/guiyomee/rustnvr), in the compose.yaml folder:\n  docker compose pull && docker compose up -d\nPortainer: Stacks → rustnvr → "Update the stack" with "Re-pull image".\nImage built from source: "Pull and redeploy" with rebuild enabled, or:\n  git pull && docker compose up -d --build'),
-  },
-  systemd: {
-    title: t('RustNVR tourne comme service systemd', 'RustNVR runs as a systemd service'),
-    steps:
-      t("Installé avec l’archive (install.sh, conteneur Proxmox) :\n  sudo rustnvr-update\n(Proxmox, depuis l’hôte : pct exec <ctid> -- /usr/local/bin/rustnvr-update)\nCompilé depuis le code (git pull d’abord), voir la page Debian / Ubuntu du wiki :\n  cargo build --release && (cd web && npm ci && npm run build)\n  sudo systemctl stop rustnvr\n  sudo install -m 0755 target/release/rustnvr /usr/local/bin/rustnvr\n  sudo rm -rf /usr/local/share/rustnvr/web && sudo cp -r web/dist /usr/local/share/rustnvr/web\n  sudo systemctl start rustnvr", "Installed from the archive (install.sh, Proxmox container):\n  sudo rustnvr-update\n(Proxmox, from the host: pct exec <ctid> -- /usr/local/bin/rustnvr-update)\nBuilt from the code (git pull first), see the Debian / Ubuntu page of the wiki:\n  cargo build --release && (cd web && npm ci && npm run build)\n  sudo systemctl stop rustnvr\n  sudo install -m 0755 target/release/rustnvr /usr/local/bin/rustnvr\n  sudo rm -rf /usr/local/share/rustnvr/web && sudo cp -r web/dist /usr/local/share/rustnvr/web\n  sudo systemctl start rustnvr"),
-  },
-  other: {
-    title: t('Installation manuelle', 'Manual installation'),
-    steps: t('Récupérez le nouveau code (git pull), recompilez (cargo build --release, puis npm ci && npm run build dans web/), installez le programme et redémarrez RustNVR.', 'Fetch the new code (git pull), rebuild (cargo build --release, then npm ci && npm run build in web/), install the program and restart RustNVR.'),
-  },
+function installGuide(u: UpdateStatus): { title: string; steps: string } {
+  const version = (u.latest ?? '<version>').replace(/^v/i, '')
+  switch (u.install) {
+    case 'docker':
+      return {
+        title: t('RustNVR tourne sous Docker', 'RustNVR runs in Docker'),
+        steps: t(
+          "Image publiée (ghcr.io/guiyomee/rustnvr), dans le dossier de compose.yaml :\n  docker compose pull && docker compose up -d\nPortainer : Stacks → rustnvr → « Update the stack » avec « Re-pull image ».\nImage construite depuis le code : « Pull and redeploy » en forçant la reconstruction, ou :\n  git pull && docker compose up -d --build",
+          'Published image (ghcr.io/guiyomee/rustnvr), in the compose.yaml folder:\n  docker compose pull && docker compose up -d\nPortainer: Stacks → rustnvr → "Update the stack" with "Re-pull image".\nImage built from source: "Pull and redeploy" with rebuild enabled, or:\n  git pull && docker compose up -d --build',
+        ),
+      }
+    case 'systemd':
+      return {
+        title: t('RustNVR tourne comme service systemd', 'RustNVR runs as a systemd service'),
+        steps: t(
+          "Installé avec l’archive (install.sh, conteneur Proxmox) :\n  sudo rustnvr-update\n(Proxmox, depuis l’hôte : pct exec <ctid> -- /usr/local/bin/rustnvr-update)\nCompilé depuis le code (git pull d’abord), voir la page Debian / Ubuntu du wiki :\n  cargo build --release && (cd web && npm ci && npm run build)\n  sudo systemctl stop rustnvr\n  sudo install -m 0755 target/release/rustnvr /usr/local/bin/rustnvr\n  sudo rm -rf /usr/local/share/rustnvr/web && sudo cp -r web/dist /usr/local/share/rustnvr/web\n  sudo systemctl start rustnvr",
+          'Installed from the archive (install.sh, Proxmox container):\n  sudo rustnvr-update\n(Proxmox, from the host: pct exec <ctid> -- /usr/local/bin/rustnvr-update)\nBuilt from the code (git pull first), see the Debian / Ubuntu page of the wiki:\n  cargo build --release && (cd web && npm ci && npm run build)\n  sudo systemctl stop rustnvr\n  sudo install -m 0755 target/release/rustnvr /usr/local/bin/rustnvr\n  sudo rm -rf /usr/local/share/rustnvr/web && sudo cp -r web/dist /usr/local/share/rustnvr/web\n  sudo systemctl start rustnvr',
+        ),
+      }
+    case 'windows':
+      return {
+        title: t('RustNVR tourne sous Windows', 'RustNVR runs on Windows'),
+        steps: t(
+          `1. Arrêtez RustNVR (Ctrl+C ou Paramètres → Système → Arrêter).\n2. Téléchargez et lancez rustnvr-${version}-windows-x86_64-setup.exe depuis la page de la version (ou extrayez rustnvr-${version}-windows-x86_64.zip pour une installation portable).\n3. Relancez RustNVR : la configuration et les enregistrements dans %LOCALAPPDATA%\\RustNVR sont conservés.`,
+          `1. Stop RustNVR (Ctrl+C or Settings → System → Stop).\n2. Download and run rustnvr-${version}-windows-x86_64-setup.exe from the release page (or extract rustnvr-${version}-windows-x86_64.zip for a portable install).\n3. Start RustNVR again: existing configuration and recordings in %LOCALAPPDATA%\\RustNVR are preserved.`,
+        ),
+      }
+    case 'other':
+      return {
+        title: t('Installation manuelle', 'Manual installation'),
+        steps: t(
+          'Récupérez le nouveau code (git pull), recompilez (cargo build --release, puis npm ci && npm run build dans web/), installez le programme et redémarrez RustNVR.',
+          'Fetch the new code (git pull), rebuild (cargo build --release, then npm ci && npm run build in web/), install the program and restart RustNVR.',
+        ),
+      }
+  }
 }
 
 function Status({ u }: { u: UpdateStatus }) {
@@ -130,7 +151,7 @@ export function UpdatesCard() {
       setBusy(false)
     }
   }
-  const install = u ? INSTALL[u.install] : null
+  const install = u ? installGuide(u) : null
 
   return (
     <Card className="lg:col-span-2">
@@ -176,6 +197,18 @@ export function UpdatesCard() {
                 >
                   {t(`Mettre à jour vers ${u.latest}`, `Update to ${u.latest}`)}
                 </Button>
+              )}
+              {u.install === 'windows' && u.url && (
+                <a
+                  className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                  href={u.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download className="size-4" aria-hidden />
+                  {t(`Télécharger ${u.latest ?? 'la mise à jour'}`, `Download ${u.latest ?? 'update'}`)}
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>
               )}
               {install && u.install === 'systemd' && !u.can_install && (
                 <p className="text-xs text-muted">

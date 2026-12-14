@@ -923,7 +923,7 @@ export interface UpdateStatus {
   checked_at_ms: number | null
   error: string | null
   /** How this RustNVR runs: installation instructions to show. */
-  install: 'docker' | 'systemd' | 'other'
+  install: 'docker' | 'systemd' | 'windows' | 'other'
   /** An update can be asked from the interface (installation made by install.sh). */
   can_install: boolean
   /** The last update asked from the interface, if any. */

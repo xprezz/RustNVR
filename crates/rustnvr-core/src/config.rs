@@ -1384,7 +1384,7 @@ impl WebhookConfig {
 }
 
 /// Repository whose releases are checked when no other one is set.
-pub const OFFICIAL_REPOSITORY: &str = "https://github.com/Guiyomee/RustNVR";
+pub const OFFICIAL_REPOSITORY: &str = "https://github.com/xprezz/RustNVR";
 
 /// Check for new versions (`[updates]`): the latest release published on the
 /// repository is compared with the running version. Nothing is installed.
@@ -1470,14 +1470,32 @@ pub fn latest_release_api(repository: &str) -> Result<String, String> {
     })
 }
 
-/// Whether version `candidate` (`v0.2.0`, `0.2.0-rc1`…) is newer than
-/// `current`. Unreadable versions are never newer.
+/// Whether version `candidate` (`v0.2.0`, `0.2.0-rc1`, `v2026.12.01-windows.4`…)
+/// is newer than `current`. Unreadable versions are never newer.
 pub fn is_newer_version(candidate: &str, current: &str) -> bool {
-    fn parse(v: &str) -> Option<([u64; 3], bool)> {
+    #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    enum Suffix {
+        /// Pre-release (`-rc1`, `-beta.1`, …): older than the final release.
+        Pre,
+        /// Final release (no `-` suffix).
+        Final,
+        /// Windows fork revision (`-windows.N`): newer than the base release.
+        Windows(u64),
+    }
+
+    fn parse(v: &str) -> Option<([u64; 3], Suffix)> {
         let v = v.trim().trim_start_matches(['v', 'V']);
-        let (numbers, pre) = match v.split_once(['-', '+']) {
-            Some((n, rest)) => (n, v.as_bytes()[n.len()] == b'-' && !rest.is_empty()),
-            None => (v, false),
+        let v = v.split_once('+').map_or(v, |(before, _)| before);
+        let (numbers, suffix) = match v.split_once('-') {
+            Some((n, rest)) if !rest.is_empty() => {
+                let s = rest
+                    .strip_prefix("windows.")
+                    .and_then(|num| num.parse::<u64>().ok())
+                    .map_or(Suffix::Pre, Suffix::Windows);
+                (n, s)
+            }
+            Some((n, _)) => (n, Suffix::Final),
+            None => (v, Suffix::Final),
         };
         let mut parts = numbers.split('.').map(|p| p.parse::<u64>());
         let triple = [
@@ -1485,11 +1503,10 @@ pub fn is_newer_version(candidate: &str, current: &str) -> bool {
             parts.next().unwrap_or(Ok(0)).ok()?,
             parts.next().unwrap_or(Ok(0)).ok()?,
         ];
-        parts.next().is_none().then_some((triple, pre))
+        parts.next().is_none().then_some((triple, suffix))
     }
     match (parse(candidate), parse(current)) {
-        // Same numbers: a final version is newer than its pre-releases.
-        (Some((a, a_pre)), Some((b, b_pre))) => a > b || (a == b && b_pre && !a_pre),
+        (Some(a), Some(b)) => a > b,
         _ => false,
     }
 }
@@ -3460,6 +3477,28 @@ mod updates_tests {
         assert!(!is_newer_version("v2026.11.01", "2026.11.1"));
         assert!(is_newer_version("v2026.11.02", "2026.11.1"));
         assert!(is_newer_version("v2026.12.01", "2026.11.1"));
+        // Windows fork tags (-windows.N): newer than the base release and
+        // ordered numerically by N.
+        assert!(is_newer_version("v2026.12.01-windows.4", "2026.12.1"));
+        assert!(is_newer_version("v2026.12.01-windows.4", "2026.12.01"));
+        assert!(is_newer_version(
+            "v2026.12.01-windows.4",
+            "2026.12.01-windows.3"
+        ));
+        assert!(is_newer_version(
+            "v2026.12.01-windows.10",
+            "2026.12.01-windows.2"
+        ));
+        assert!(!is_newer_version(
+            "v2026.12.01-windows.4",
+            "2026.12.01-windows.4"
+        ));
+        assert!(!is_newer_version(
+            "v2026.12.01-windows.3",
+            "2026.12.01-windows.4"
+        ));
+        assert!(!is_newer_version("v2026.12.01", "2026.12.01-windows.4"));
+        assert!(is_newer_version("v2026.12.02", "2026.12.01-windows.4"));
     }
 }
 
