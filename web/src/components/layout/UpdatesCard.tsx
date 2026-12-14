@@ -89,7 +89,11 @@ function InstallProgress({ u, finished }: { u: UpdateStatus; finished: boolean }
           {s.at_ms !== null && <span className="text-xs text-muted"> — {formatDateTime(s.at_ms)}</span>}
         </p>
         {s.message && <pre className="max-h-48 overflow-auto rounded bg-bg-2 p-2 font-mono text-xs whitespace-pre-wrap">{s.message}</pre>}
-        <p className="text-xs text-muted">{t('RustNVR continue avec sa version actuelle. Journal complet : /var/lib/rustnvr-update/log.', 'RustNVR goes on with its current version. Full log: /var/lib/rustnvr-update/log.')}</p>
+        <p className="text-xs text-muted">
+          {u.install === 'windows'
+            ? t('RustNVR continue avec sa version actuelle. Journal complet : dossier update-state\\log dans le dossier de données.', 'RustNVR continues with its current version. Full log: update-state\\log in the data folder.')
+            : t('RustNVR continue avec sa version actuelle. Journal complet : /var/lib/rustnvr-update/log.', 'RustNVR continues with its current version. Full log: /var/lib/rustnvr-update/log.')}
+        </p>
       </div>
     )
   }
@@ -198,9 +202,21 @@ export function UpdatesCard() {
                   {t(`Mettre à jour vers ${u.latest}`, `Update to ${u.latest}`)}
                 </Button>
               )}
+              {u.install === 'windows' && !u.can_install && (
+                <p className="text-xs text-muted">
+                  {t(
+                    'La mise à jour depuis l’interface est disponible uniquement pour les installations faites avec l’installateur Windows (setup.exe). Pour une archive portable (.zip), téléchargez et extrayez la nouvelle version manuellement.',
+                    'In-app updates are only available for installations made with the Windows installer (setup.exe). For a portable (.zip) installation, download and extract the new version manually.',
+                  )}
+                </p>
+              )}
               {u.install === 'windows' && u.url && (
                 <a
-                  className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                  className={
+                    u.can_install
+                      ? 'ml-2 inline-flex items-center gap-1.5 text-xs text-accent hover:underline'
+                      : 'inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90'
+                  }
                   href={u.url}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -254,10 +270,17 @@ export function UpdatesCard() {
             open={confirm}
             title={t(`Mettre à jour vers ${u.latest ?? ''} ?`, `Update to ${u.latest ?? ''}?`)}
             confirmLabel={t('Mettre à jour', 'Update')}
-            message={t(
-              'RustNVR télécharge la nouvelle version, vérifie son empreinte, s’arrête puis redémarre : environ une minute sans enregistrement. La configuration, les réglages et les enregistrements sont gardés. Si la nouvelle version modifie la base de données (voir ses notes), une version plus ancienne ne pourra plus la rouvrir.',
-              'RustNVR downloads the new version, checks its fingerprint, stops then starts again: about a minute without recording. The configuration, the settings and the recordings are kept. If the new version changes the database (see its notes), an older version can no longer open it.',
-            )}
+            message={
+              u.install === 'windows'
+                ? t(
+                    'RustNVR télécharge l’installateur Windows, vérifie sa signature éditeur Ed25519, s’arrête brièvement, lance la mise à jour puis redémarre : environ une minute sans enregistrement. La configuration, les enregistrements et les composants choisis (dont FFmpeg) sont conservés. Si RustNVR est installé pour tous les utilisateurs (ex. Program Files), Windows affichera une demande UAC sur le bureau local (une session distante sans écran ne peut pas la valider).',
+                    'RustNVR downloads the Windows installer, verifies its pinned Ed25519 publisher signature, stops briefly, runs the upgrade and restarts: about a minute without recording. Configuration, recordings, and installer choices (including optional FFmpeg) are preserved. If RustNVR is installed for all users (e.g. Program Files), Windows will display a UAC prompt on the host desktop (remote/headless sessions cannot answer UAC prompts).',
+                  )
+                : t(
+                    'RustNVR télécharge la nouvelle version, vérifie son empreinte, s’arrête puis redémarre : environ une minute sans enregistrement. La configuration, les réglages et les enregistrements sont gardés. Si la nouvelle version modifie la base de données (voir ses notes), une version plus ancienne ne pourra plus la rouvrir.',
+                    'RustNVR downloads the new version, checks its fingerprint, stops then starts again: about a minute without recording. The configuration, the settings and the recordings are kept. If the new version changes the database (see its notes), an older version can no longer open it.',
+                  )
+            }
             onCancel={() => setConfirm(false)}
             onConfirm={() => {
               setConfirm(false)
@@ -268,7 +291,19 @@ export function UpdatesCard() {
             }}
           />
           <p className="text-xs text-muted">
-            {t('Installé avec install.sh (Debian, Proxmox), RustNVR peut se mettre à jour depuis cette page : un service séparé, en root, télécharge la version demandée sur le dépôt choisi à l’installation et vérifie son empreinte. Sous Docker, il compare seulement sa version et indique comment mettre à jour. Un autre dépôt (fork, serveur Gitea) se règle dans config.toml : ', 'Installed with install.sh (Debian, Proxmox), RustNVR can update itself from this page: a separate service, as root, downloads the version asked from the repository chosen at installation and checks its fingerprint. In Docker, it only compares its version and tells how to update. Another repository (fork, Gitea server) is set in config.toml: ')}<code className="font-mono">[updates] repository</code>{t(' (jeton d’un dépôt privé : ', ' (token of a private repository: ')}<code className="font-mono">token_env</code>{t(').', ').')}
+            {u.install === 'windows'
+              ? t(
+                  'Installé avec l’installateur Windows (setup.exe), RustNVR peut télécharger, vérifier (signature Ed25519) et installer les nouvelles versions depuis cette page. Les archives portables (.zip) se mettent à jour manuellement. Un autre dépôt se règle dans config.toml : ',
+                  'Installed with the Windows installer (setup.exe), RustNVR can download, verify (Ed25519 signature), and install updates from this page. Portable (.zip) installs are updated manually. Another repository can be set in config.toml: ',
+                )
+              : t(
+                  'Installé avec install.sh (Debian, Proxmox), RustNVR peut se mettre à jour depuis cette page : un service séparé, en root, télécharge la version demandée sur le dépôt choisi à l’installation et vérifie son empreinte. Sous Docker, il compare seulement sa version et indique comment mettre à jour. Un autre dépôt (fork, serveur Gitea) se règle dans config.toml : ',
+                  'Installed with install.sh (Debian, Proxmox), RustNVR can update itself from this page: a separate service, as root, downloads the version asked from the repository chosen at installation and checks its fingerprint. In Docker, it only compares its version and tells how to update. Another repository (fork, Gitea server) is set in config.toml: ',
+                )}
+            <code className="font-mono">[updates] repository</code>
+            {t(' (jeton d’un dépôt privé : ', ' (token of a private repository: ')}
+            <code className="font-mono">token_env</code>
+            {t(').', ').')}
           </p>
         </div>
       )}

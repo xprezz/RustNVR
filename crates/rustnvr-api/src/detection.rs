@@ -474,16 +474,35 @@ pub(crate) async fn test_webhook(
 
 /// `GET /updates`: last check for new versions.
 pub(crate) async fn updates(State(state): State<Arc<ApiState>>) -> Json<crate::dto::UpdateStatus> {
-    Json(with_install(state.update_status()).await)
+    Json(with_install(&state, state.update_status()).await)
 }
 
 /// The status with what concerns an update asked from the interface.
-async fn with_install(mut status: crate::dto::UpdateStatus) -> crate::dto::UpdateStatus {
-    let (available, last) = tokio::task::spawn_blocking(|| {
-        (crate::self_update::available(), crate::self_update::state())
-    })
-    .await
-    .unwrap_or((false, None));
+async fn with_install(
+    state: &ApiState,
+    mut status: crate::dto::UpdateStatus,
+) -> crate::dto::UpdateStatus {
+    #[cfg(windows)]
+    let (available, last) = {
+        let dir = state.update_state_dir().map(std::path::Path::to_path_buf);
+        tokio::task::spawn_blocking(move || {
+            (
+                crate::self_update::available(),
+                dir.as_deref().and_then(crate::self_update::state_in),
+            )
+        })
+        .await
+        .unwrap_or((false, None))
+    };
+    #[cfg(not(windows))]
+    let (available, last) = {
+        let _ = state;
+        tokio::task::spawn_blocking(|| {
+            (crate::self_update::available(), crate::self_update::state())
+        })
+        .await
+        .unwrap_or((false, None))
+    };
     status.can_install = available;
     status.install_state = last;
     status
@@ -498,49 +517,73 @@ pub(crate) struct InstallInput {
 }
 
 /// An update started from here does not wait for another this long.
+#[cfg(not(windows))]
 const INSTALL_RUNNING_MS: i64 = 15 * 60_000;
 
-/// `POST /updates/install` (administrators): asks root to install a version
-/// (installation made by `install.sh` only; Docker updates its image).
+/// `POST /updates/install` (administrators): starts an in-app update.
+/// - Linux: asks the root systemd helper (`install.sh` only; Docker updates its image).
+/// - Windows: downloads, verifies the pinned publisher Ed25519 signature, and
+///   runs the Inno Setup installer after a graceful shutdown.
 pub(crate) async fn install_update(
     State(state): State<Arc<ApiState>>,
     Json(input): Json<InstallInput>,
 ) -> Result<(axum::http::StatusCode, Json<crate::dto::UpdateStatus>), ApiError> {
     if !crate::self_update::valid_tag(&input.version) {
         return Err(ApiError::bad_request(format!(
-            "version attendue sous la forme v2026.11.10, pas {:?}",
+            "expected a version tag such as v2026.12.01 or v2026.12.01-windows.6, got {:?}",
             input.version
         )));
     }
-    let version = input.version.clone();
-    let asked = tokio::task::spawn_blocking(move || {
-        if !crate::self_update::available() {
-            return Err(ApiError::bad_request(
-                "updating from the interface is not available here: Docker installation or installed without install.sh",
-            ));
-        }
-        let now = unix_ms(SystemTime::now());
-        let running = crate::self_update::state().is_some_and(|s| {
-            s.state == "running" && s.at_ms.is_some_and(|at| now - at < INSTALL_RUNNING_MS)
-        });
-        if crate::self_update::pending() || running {
-            return Err(ApiError::new(
-                axum::http::StatusCode::CONFLICT,
-                "conflict",
-                "an update is already in progress",
-            ));
-        }
-        crate::self_update::request(&version)
-            .map_err(|e| ApiError::unavailable(format!("cannot request update: {e}")))
-    })
-    .await
-    .map_err(|e| ApiError::unavailable(e.to_string()))?;
-    asked?;
-    tracing::info!(version = %input.version, "update asked from the interface");
-    Ok((
-        axum::http::StatusCode::ACCEPTED,
-        Json(with_install(state.update_status()).await),
-    ))
+    let current = state.update_status().current;
+    if !rustnvr_core::config::is_newer_version(&input.version, &current) {
+        return Err(ApiError::bad_request(format!(
+            "version {} is not newer than the running version {}",
+            input.version, current
+        )));
+    }
+    #[cfg(windows)]
+    {
+        let status = control(&state)?
+            .install_update(input.version.clone())
+            .await?;
+        tracing::info!(version = %input.version, "Windows in-app update requested from the interface");
+        return Ok((
+            axum::http::StatusCode::ACCEPTED,
+            Json(with_install(&state, status).await),
+        ));
+    }
+    #[cfg(not(windows))]
+    {
+        let version = input.version.clone();
+        let asked = tokio::task::spawn_blocking(move || {
+            if !crate::self_update::available() {
+                return Err(ApiError::bad_request(
+                    "updating from the interface is not available here: Docker installation or installed without install.sh",
+                ));
+            }
+            let now = unix_ms(SystemTime::now());
+            let running = crate::self_update::state().is_some_and(|s| {
+                s.state == "running" && s.at_ms.is_some_and(|at| now - at < INSTALL_RUNNING_MS)
+            });
+            if crate::self_update::pending() || running {
+                return Err(ApiError::new(
+                    axum::http::StatusCode::CONFLICT,
+                    "conflict",
+                    "an update is already in progress",
+                ));
+            }
+            crate::self_update::request(&version)
+                .map_err(|e| ApiError::unavailable(format!("cannot request update: {e}")))
+        })
+        .await
+        .map_err(|e| ApiError::unavailable(e.to_string()))?;
+        asked?;
+        tracing::info!(version = %input.version, "update asked from the interface");
+        Ok((
+            axum::http::StatusCode::ACCEPTED,
+            Json(with_install(&state, state.update_status()).await),
+        ))
+    }
 }
 
 /// `POST /updates/check`: checks the watched repository now.
@@ -548,7 +591,7 @@ pub(crate) async fn check_updates(
     State(state): State<Arc<ApiState>>,
 ) -> Result<Json<crate::dto::UpdateStatus>, ApiError> {
     Ok(Json(
-        with_install(control(&state)?.check_updates().await).await,
+        with_install(&state, control(&state)?.check_updates().await).await,
     ))
 }
 
@@ -567,7 +610,7 @@ pub(crate) async fn set_updates(
     Json(input): Json<UpdatesInput>,
 ) -> Result<Json<crate::dto::UpdateStatus>, ApiError> {
     Ok(Json(
-        with_install(control(&state)?.set_updates(input.check).await?).await,
+        with_install(&state, control(&state)?.set_updates(input.check).await?).await,
     ))
 }
 

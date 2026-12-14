@@ -248,6 +248,18 @@ pub trait NvrControl: Send + Sync {
         &self,
         check: bool,
     ) -> BoxFuture<'_, Result<crate::dto::UpdateStatus, ControlError>>;
+    /// Starts an in-app update to `version` (used on Windows; Linux uses the
+    /// root systemd helper via `self_update`).
+    fn install_update(
+        &self,
+        _version: String,
+    ) -> BoxFuture<'_, Result<crate::dto::UpdateStatus, ControlError>> {
+        Box::pin(async {
+            Err(ControlError::Invalid(
+                "in-app updates are not supported on this platform".into(),
+            ))
+        })
+    }
     /// Who is inside according to each line counting the presence:
     /// camera, line, count.
     fn presence(&self) -> BoxFuture<'_, Vec<(String, String, u64)>>;

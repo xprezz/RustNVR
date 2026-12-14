@@ -1438,35 +1438,42 @@ impl UpdatesConfig {
 /// (`https://host[/prefix]/owner/name`): GitHub's API for github.com, the
 /// Gitea / Forgejo API (`/api/v1`) otherwise.
 pub fn latest_release_api(repository: &str) -> Result<String, String> {
+    release_api(repository, "latest")
+}
+
+/// API address of a specific release `tag` of `repository`.
+pub fn tag_release_api(repository: &str, tag: &str) -> Result<String, String> {
+    release_api(repository, &format!("tags/{tag}"))
+}
+
+fn release_api(repository: &str, suffix: &str) -> Result<String, String> {
     let r = repository.trim().trim_end_matches('/');
     let (scheme, rest) = r
         .split_once("://")
         .filter(|(s, _)| matches!(*s, "http" | "https"))
-        .ok_or("adresse http:// ou https:// attendue")?;
+        .ok_or("expected an http:// or https:// address")?;
     let (host, path) = rest
         .split_once('/')
-        .ok_or("propriétaire et dépôt manquants")?;
+        .ok_or("missing repository owner and name")?;
     if host.is_empty() || host.contains('@') {
-        return Err(
-            "adresse sans identifiant ni mot de passe attendue (token_env pour un jeton)".into(),
-        );
+        return Err("address must not contain credentials (use token_env for a token)".into());
     }
     let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     let [prefix @ .., owner, name] = segments.as_slice() else {
-        return Err("propriétaire et dépôt manquants (…/propriétaire/dépôt)".into());
+        return Err("missing repository owner and name (…/owner/repo)".into());
     };
     let name = name.trim_end_matches(".git");
     if [*owner, name]
         .iter()
         .any(|s| s.is_empty() || s.contains(['?', '#', ' ']))
     {
-        return Err("propriétaire ou dépôt invalide".into());
+        return Err("invalid repository owner or name".into());
     }
     Ok(if host.eq_ignore_ascii_case("github.com") {
-        format!("https://api.github.com/repos/{owner}/{name}/releases/latest")
+        format!("https://api.github.com/repos/{owner}/{name}/releases/{suffix}")
     } else {
         let prefix: String = prefix.iter().map(|p| format!("/{p}")).collect();
-        format!("{scheme}://{host}{prefix}/api/v1/repos/{owner}/{name}/releases/latest")
+        format!("{scheme}://{host}{prefix}/api/v1/repos/{owner}/{name}/releases/{suffix}")
     })
 }
 

@@ -13,43 +13,70 @@ use crate::dto::InstallState;
 use std::path::Path;
 
 /// The request: a version (`v2026.11.10`), written by RustNVR.
+#[cfg(not(windows))]
 const REQUEST: &str = "/var/lib/rustnvr/update-request";
 /// State (`status`) and output (`log`) of the last update, written by root.
+#[cfg(not(windows))]
 const STATE_DIR: &str = "/var/lib/rustnvr-update";
 /// Present when `install.sh` set the update up.
+#[cfg(not(windows))]
 const PATH_UNIT: &str = "/etc/systemd/system/rustnvr-update.path";
 /// Lines of the log kept in the state of a failed update.
 const LOG_LINES: usize = 8;
 
-/// Whether an update can be asked from here: a service of `install.sh`.
+/// Whether an update can be asked from here:
+/// - Linux: a systemd service installed by `install.sh` (`rustnvr-update.path`).
+/// - Windows: an Inno Setup installation (`unins000.exe` next to `rustnvr.exe`).
+#[cfg(not(windows))]
 pub(crate) fn available() -> bool {
     std::env::var_os("INVOCATION_ID").is_some()
         && !Path::new("/.dockerenv").exists()
         && Path::new(PATH_UNIT).exists()
 }
 
-/// Whether `tag` is a version tag (`v` then numbers and dots), the only
-/// thing the request may hold.
+/// Whether an update can be asked from here on Windows (Inno Setup install, not portable).
+#[cfg(windows)]
+pub(crate) fn available() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("unins000.exe").is_file()))
+        .unwrap_or(false)
+}
+
+/// Whether `tag` is a version tag (`vX.Y.Z` or `vX.Y.Z-windows.N`), the only
+/// thing an update request may hold.
 pub(crate) fn valid_tag(tag: &str) -> bool {
     let Some(rest) = tag.strip_prefix('v') else {
         return false;
     };
-    let parts: Vec<&str> = rest.split('.').collect();
-    tag.len() <= 32
+    let (numbers, suffix) = match rest.split_once('-') {
+        Some((n, s)) => (n, Some(s)),
+        None => (rest, None),
+    };
+    let parts: Vec<&str> = numbers.split('.').collect();
+    let numbers_ok = tag.len() <= 40
         && parts.len() == 3
         && parts
             .iter()
-            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+    let suffix_ok = match suffix {
+        None => true,
+        Some(s) => s
+            .strip_prefix("windows.")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())),
+    };
+    numbers_ok && suffix_ok
 }
 
-/// Asks root to install `tag`. Blocking (file system).
+/// Asks root to install `tag` (Linux `install.sh` service). Blocking.
+#[cfg(not(windows))]
 pub(crate) fn request(tag: &str) -> std::io::Result<()> {
     let tmp = format!("{REQUEST}.tmp");
     std::fs::write(&tmp, format!("{tag}\n"))?;
     std::fs::rename(&tmp, REQUEST)
 }
 
-/// Reads a state written by `rustnvr-update` (`key=value` lines) and the
+/// Reads a state written by the updater (`key=value` lines) and the
 /// end of its log.
 fn parse_state(status: &str, log: &str) -> Option<InstallState> {
     let field = |key: &str| {
@@ -76,12 +103,17 @@ fn parse_state(status: &str, log: &str) -> Option<InstallState> {
     })
 }
 
-/// The state of the last update asked from the interface, if any. Blocking.
-pub(crate) fn state() -> Option<InstallState> {
-    let dir = Path::new(STATE_DIR);
+/// Reads the state and log of the last update from `dir`. Blocking.
+pub(crate) fn state_in(dir: &Path) -> Option<InstallState> {
     let status = std::fs::read_to_string(dir.join("status")).ok()?;
     let log = std::fs::read_to_string(dir.join("log")).unwrap_or_default();
-    let mut state = parse_state(&status, &log)?;
+    parse_state(&status, &log)
+}
+
+/// The state of the last update asked from the interface, if any (Linux). Blocking.
+#[cfg(not(windows))]
+pub(crate) fn state() -> Option<InstallState> {
+    let mut state = state_in(Path::new(STATE_DIR))?;
     // Asked but not started yet: the request is still there.
     if Path::new(REQUEST).exists() && state.state != "running" {
         state.state = "requested".to_owned();
@@ -90,7 +122,8 @@ pub(crate) fn state() -> Option<InstallState> {
     Some(state)
 }
 
-/// Whether a request waits for root to take it. Blocking.
+/// Whether a request waits for root to take it (Linux). Blocking.
+#[cfg(not(windows))]
 pub(crate) fn pending() -> bool {
     Path::new(REQUEST).exists()
 }
@@ -103,6 +136,8 @@ mod tests {
     fn accepts_only_version_tags() {
         assert!(valid_tag("v2026.11.10"));
         assert!(valid_tag("v2026.1.2"));
+        assert!(valid_tag("v2026.12.01-windows.6"));
+        assert!(valid_tag("v2026.12.01-windows.12"));
         for bad in [
             "2026.11.10",
             "v2026.11",
@@ -110,6 +145,9 @@ mod tests {
             "v2026..10",
             "v2026.11.10; rm -rf /",
             "v2026.11.1x",
+            "v2026.12.01-windows.",
+            "v2026.12.01-windows.1;calc",
+            "v2026.12.01-rc1",
             "../../etc",
             "",
         ] {

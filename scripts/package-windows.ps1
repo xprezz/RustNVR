@@ -117,6 +117,36 @@ try {
             $SetupPath = Join-Path $OutPath "$SetupBase.exe"
             Write-Sha256 $SetupPath
             Write-Output $SetupPath
+
+            if ($env:RUSTNVR_UPDATE_SIGNING_KEY) {
+                $openssl = $null
+                $cmd = Get-Command openssl.exe -ErrorAction SilentlyContinue
+                if ($cmd) {
+                    $openssl = $cmd.Source
+                } elseif (Test-Path -LiteralPath "C:\Program Files\Git\usr\bin\openssl.exe" -PathType Leaf) {
+                    $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
+                }
+                if (-not $openssl) {
+                    throw "RUSTNVR_UPDATE_SIGNING_KEY is set, but openssl.exe was not found"
+                }
+                $hash = (Get-FileHash -LiteralPath $SetupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+                $fileName = [System.IO.Path]::GetFileName($SetupPath)
+                $tag = "v$($Version.TrimStart('v', 'V'))"
+                $payload = "rustnvr-windows-update-v1`n$tag`n$fileName`n$hash`n"
+                $keyFile = Join-Path $StageRoot "signing-key.pem"
+                $payloadFile = Join-Path $StageRoot "payload.txt"
+                $sigBin = Join-Path $StageRoot "payload.sig"
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText($keyFile, $env:RUSTNVR_UPDATE_SIGNING_KEY, $utf8NoBom)
+                [System.IO.File]::WriteAllText($payloadFile, $payload, $utf8NoBom)
+                & $openssl pkeyutl -sign -inkey $keyFile -rawin -in $payloadFile -out $sigBin
+                if ($LASTEXITCODE -ne 0) {
+                    throw "openssl pkeyutl -sign failed with exit code $LASTEXITCODE"
+                }
+                $sigB64 = [System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($sigBin))
+                [System.IO.File]::WriteAllText("$SetupPath.sig", "$sigB64`n", $utf8NoBom)
+                Write-Output "$SetupPath.sig"
+            }
         }
     } finally {
         if (Test-Path -LiteralPath $StageRoot) {
