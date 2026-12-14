@@ -146,7 +146,7 @@ impl Storage {
     fn local(&self) -> Destination {
         Destination {
             id: LOCAL_DESTINATION.to_owned(),
-            name: "Disque local".to_owned(),
+            name: "Local disk".to_owned(),
             root: self.local_dir.clone(),
             require_mount: false,
         }
@@ -197,7 +197,7 @@ impl Storage {
     fn infos(&self) -> Vec<DestinationInfo> {
         let mut out = vec![DestinationInfo {
             id: LOCAL_DESTINATION.to_owned(),
-            name: "Disque local".to_owned(),
+            name: "Local disk".to_owned(),
             root: self.local_dir.clone(),
             require_mount: false,
             managed: false,
@@ -1993,6 +1993,13 @@ impl NvrControl for Controller {
         Box::pin(async move { updates::set(&self.0, check).await })
     }
 
+    fn install_update(
+        &self,
+        version: String,
+    ) -> BoxFuture<'_, Result<rustnvr_api::dto::UpdateStatus, ControlError>> {
+        Box::pin(async move { updates::install(&self.0, version).await })
+    }
+
     fn captures(&self) -> BoxFuture<'_, Result<Vec<rustnvr_api::CaptureDay>, ControlError>> {
         Box::pin(async move { replay::days(&self.0).await })
     }
@@ -2249,6 +2256,7 @@ async fn start_web(
         state.set_logs(logs);
     }
     state.set_playback_cache_dir(shared.data_dir.join("h264-cache"));
+    state.set_update_state_dir(shared.data_dir.join("update-state"));
     state.set_ai_provider(shared.ai().map(|a| a.provider().to_owned()));
     state.set_low_space_percent(shared.general().low_space_percent);
     state.set_default_destination(shared.general().default_destination.clone());

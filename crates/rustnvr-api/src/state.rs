@@ -249,6 +249,8 @@ pub struct ApiState {
     detection_paused: std::sync::atomic::AtomicBool,
     /// A stop or restart asked from the interface (see [`crate::power`]).
     pub(crate) power: tokio::sync::watch::Sender<Option<crate::power::PowerAction>>,
+    /// Folder storing in-app update status and logs on Windows.
+    update_state_dir: OnceLock<PathBuf>,
 }
 
 impl ApiState {
@@ -264,7 +266,7 @@ impl ApiState {
             cameras: RwLock::new(cameras),
             destinations: RwLock::new(vec![DestinationInfo {
                 id: LOCAL_DESTINATION.to_owned(),
-                name: "Disque local".to_owned(),
+                name: "Local disk".to_owned(),
                 root: recordings_dir.clone(),
                 require_mount: false,
                 managed: false,
@@ -318,6 +320,7 @@ impl ApiState {
             hw_test: tokio::sync::Mutex::new(()),
             previews: crate::preview::Previews::default(),
             detection_paused: std::sync::atomic::AtomicBool::new(false),
+            update_state_dir: OnceLock::new(),
         })
     }
 
@@ -593,9 +596,7 @@ impl ApiState {
     pub(crate) fn note_hw_failure(&self, what: &str, reason: &str) {
         tracing::warn!(what, %reason, "conversion on the graphics card failed: redone on the processor");
         let mut hw = self.hw.write().unwrap_or_else(|e| e.into_inner());
-        hw.0.detail = Some(format!(
-            "last conversion retried on CPU ({what}): {reason}"
-        ));
+        hw.0.detail = Some(format!("last conversion retried on CPU ({what}): {reason}"));
     }
 
     /// Replaces the live view settings (new conversions use them).
@@ -614,6 +615,21 @@ impl ApiState {
     /// Directory of the H.264 copies of recordings (in the NVR data directory).
     pub fn set_playback_cache_dir(&self, dir: std::path::PathBuf) {
         self.playback.set_dir(dir);
+    }
+
+    /// Directory holding Windows in-app update state (`status`, `log`).
+    pub fn set_update_state_dir(&self, dir: std::path::PathBuf) {
+        let _ = self.update_state_dir.set(dir);
+    }
+
+    /// Directory holding Windows in-app update state, when configured.
+    pub(crate) fn update_state_dir(&self) -> Option<&std::path::Path> {
+        self.update_state_dir.get().map(std::path::PathBuf::as_path)
+    }
+
+    /// Triggers a graceful stop or restart of the NVR process.
+    pub fn request_power_action(&self, action: crate::power::PowerAction) {
+        let _ = self.power.send(Some(action));
     }
 
     /// Directory of the exported extracts (next to the H.264 cache).

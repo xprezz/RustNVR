@@ -12,7 +12,7 @@ import { Logo } from './Logo'
 import { Button, IconButton } from '../ui/Button'
 import { Popover } from '../ui/Popover'
 import type { Tone } from '../ui/StatusIndicator'
-import { t } from '../../lib/i18n'
+import { destinationName, t } from '../../lib/i18n'
 
 /** One figure of the bar: a muted label and its value in monospace. */
 function Metric({ label, value, title, warn = false }: { label: string; value: ReactNode; title?: string; warn?: boolean }) {
@@ -166,8 +166,8 @@ export function Topbar() {
         .map((d) => {
           const pct = diskPercent(d.disk)
           return t(
-            `${d.name} : ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disque à ${formatNumber(pct)} %)` : ''}`,
-            `${d.name}: ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disk at ${formatNumber(pct)}%)` : ''}`,
+            `${destinationName(d)} : ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disque à ${formatNumber(pct)} %)` : ''}`,
+            `${destinationName(d)}: ${formatBytes(d.recordings_bytes)}${pct !== null ? ` (disk at ${formatNumber(pct)}%)` : ''}`,
           )
         })
         .join('\n')

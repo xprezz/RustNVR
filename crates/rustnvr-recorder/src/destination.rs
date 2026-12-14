@@ -52,19 +52,19 @@ impl Destination {
     pub fn unavailable_reason(&self) -> Option<String> {
         match std::fs::metadata(&self.root) {
             Ok(m) if m.is_dir() => {}
-            Ok(_) => return Some(format!("{} n'est pas un dossier", self.root.display())),
-            Err(e) => return Some(format!("{} inaccessible : {e}", self.root.display())),
+            Ok(_) => return Some(format!("{} is not a directory", self.root.display())),
+            Err(e) => return Some(format!("{} is inaccessible: {e}", self.root.display())),
         }
         #[cfg(unix)]
         if self.require_mount {
             match (device_of(&self.root), device_of(Path::new("/"))) {
                 (Ok(dest), Ok(system)) if dest == system => {
                     return Some(format!(
-                        "{} est sur le disque système : le partage réseau n'est pas monté",
+                        "{} is on the system disk: the network share is not mounted",
                         self.root.display()
                     ));
                 }
-                (Err(e), _) | (_, Err(e)) => return Some(format!("{} : {e}", self.root.display())),
+                (Err(e), _) | (_, Err(e)) => return Some(format!("{}: {e}", self.root.display())),
                 _ => {}
             }
         }
@@ -89,10 +89,7 @@ impl Destination {
                 let _ = std::fs::remove_file(&probe);
                 None
             }
-            Err(e) => Some(format!(
-                "{} : écriture impossible ({e})",
-                self.root.display()
-            )),
+            Err(e) => Some(format!("{}: cannot write ({e})", self.root.display())),
         }
     }
 }
@@ -211,7 +208,7 @@ mod tests {
         let d = dest(Path::new("/"), true);
         assert!(
             d.unavailable_reason()
-                .is_some_and(|r| r.contains("pas monté")),
+                .is_some_and(|r| r.contains("not mounted")),
             "{:?}",
             d.unavailable_reason()
         );

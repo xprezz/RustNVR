@@ -6,7 +6,7 @@ import { useAuth, useReadOnly } from '../../auth/AuthGate'
 import { useIsDemo } from '../../data/DataContext'
 import { useAsync } from '../../hooks/useAsync'
 import { formatBytes, formatDateTime } from '../../lib/format'
-import { t } from '../../lib/i18n'
+import { destinationName, t } from '../../lib/i18n'
 import type { AutoBackupView, BackupPreview, BackupRestored, Destination } from '../../types/api'
 import { Button } from '../ui/Button'
 
@@ -415,7 +415,7 @@ function AutoBackup({ blocked }: { blocked: string | null }) {
             <option value="">{t('— choisir —', '— choose —')}</option>
             {destinations.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name}
+                {destinationName(d)}
                 {d.available ? '' : t(' (indisponible)', ' (unavailable)')}
               </option>
             ))}

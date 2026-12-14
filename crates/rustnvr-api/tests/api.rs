@@ -647,7 +647,8 @@ async fn storage_browse_and_mkdir_api() {
         "name": "new-archive",
     })
     .to_string();
-    let (status, created) = send_json(&app, "POST", "/api/v1/storage/browse/mkdir", &mkdir_body).await;
+    let (status, created) =
+        send_json(&app, "POST", "/api/v1/storage/browse/mkdir", &mkdir_body).await;
     assert_eq!(status, StatusCode::CREATED, "{created}");
     assert_eq!(created["name"], "new-archive");
     assert!(target_dir.join("new-archive").is_dir());
@@ -667,3 +668,39 @@ async fn storage_browse_requires_auth() {
     assert_eq!(status, StatusCode::OK);
 }
 
+#[tokio::test]
+async fn local_destination_defaults_to_english_and_install_rejects_downgrade() {
+    let (app, _) = app(None, false);
+    let (status, _, body) = get(&app, "/api/v1/storage/destinations", &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    let dests: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(dests[0]["id"], "local");
+    assert_eq!(dests[0]["name"], "Local disk");
+
+    // Invalid tag rejected with 400.
+    let (status, _) = send_json(
+        &app,
+        "POST",
+        "/api/v1/updates/install",
+        r#"{"version":"v2026.12.01;calc"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Downgrade or same version rejected with 400.
+    let (status, err) = send_json(
+        &app,
+        "POST",
+        "/api/v1/updates/install",
+        r#"{"version":"v2020.01.01"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{err}");
+    assert!(
+        err["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("not newer"),
+        "{err}"
+    );
+}

@@ -9,7 +9,7 @@ import { defaultDiskDestination, useStorage } from '../hooks/useStorage'
 import { formatBytes, formatDate, formatDateTime, formatNumber } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { DayStorage, Destination } from '../types/api'
-import { t } from '../lib/i18n'
+import { destinationName, t } from '../lib/i18n'
 
 function retentionLabel(d: Destination): string {
   const parts = [d.retention_days != null && t(`${d.retention_days} jours`, `${d.retention_days} days`), d.max_size_gb != null && t(`${d.max_size_gb} Go max.`, `${d.max_size_gb} GB max.`)].filter(Boolean)
@@ -86,7 +86,7 @@ export function StoragePage() {
       ) : (
         <div className="grid gap-4 xl:grid-cols-3">
           <Card>
-            <CardHeader title={t('Disque des enregistrements', 'Recordings disk')} icon={<HardDrive className="size-4" />} subtitle={`${dest ? `${dest.name} · ` : ''}${t(`Calculé le ${formatDateTime(s.computed_at_ms)}`, `Computed on ${formatDateTime(s.computed_at_ms)}`)}`} />
+            <CardHeader title={t('Disque des enregistrements', 'Recordings disk')} icon={<HardDrive className="size-4" />} subtitle={`${dest ? `${destinationName(dest)} · ` : ''}${t(`Calculé le ${formatDateTime(s.computed_at_ms)}`, `Computed on ${formatDateTime(s.computed_at_ms)}`)}`} />
             <div className="p-4">
               <StorageSummary storage={s} />
             </div>
@@ -143,7 +143,7 @@ export function StoragePage() {
               {s.destinations.map((d) => (
                 <li key={d.id} className="space-y-0.5 px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2 font-medium">
-                    {d.name}
+                    {destinationName(d)}
                     {d.id === s.default_destination && <Badge tone="info">{t('Par défaut', 'Default')}</Badge>}
                     {d.available ? <Badge tone="ok">{t('Disponible', 'Available')}</Badge> : <Badge tone="err">{t('Indisponible', 'Unavailable')}</Badge>}
                   </div>

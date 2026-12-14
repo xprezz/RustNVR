@@ -11,7 +11,7 @@ import type { Camera, CameraInput, ProbeResult, RecordMode, Transport } from '..
 import { Button } from '../ui/Button'
 import { ConfirmDialog, Modal } from '../ui/Modal'
 import { Segmented } from '../ui/Tabs'
-import { t } from '../../lib/i18n'
+import { destinationName, t } from '../../lib/i18n'
 
 interface FormState {
   name: string
@@ -281,7 +281,7 @@ function DestinationChoice({ value, onChange, error }: { value: string[]; onChan
             onChange={(e) => onChange(e.target.checked ? [...value, d.id] : value.filter((x) => x !== d.id))}
           />
           <span>
-            {d.name} <span className="text-xs text-muted">{d.kind === 'local' ? t('(disque local)', '(local disk)') : `(${d.path})`}</span>
+            {destinationName(d)} <span className="text-xs text-muted">{d.kind === 'local' ? t('(disque local)', '(local disk)') : `(${d.path})`}</span>
             {!d.available && <span className="block text-xs text-warn">{t('Indisponible : ', 'Unavailable: ')}{d.unavailable_reason}</span>}
           </span>
         </label>

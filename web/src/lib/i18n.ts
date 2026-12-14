@@ -1,19 +1,22 @@
-// Language of the interface: French (default) or English, remembered by the
+// Language of the interface: English (default) or French, remembered by the
 // browser. Texts are written in place as `t('français', 'english')`; the
 // language is read once at startup and changing it reloads the page, so that
 // texts defined outside components (menus, lists) follow too.
-//
-// Messages coming from the server (errors, logs) stay in French.
 
 export type Lang = 'fr' | 'en'
 
-const KEY = 'rustnvr.lang'
+export const LANG_STORAGE_KEY = 'rustnvr.lang'
+
+/** Resolves the active language from a stored preference (defaults to English). */
+export function readLang(stored: string | null): Lang {
+  return stored === 'fr' ? 'fr' : 'en'
+}
 
 function read(): Lang {
   try {
-    return window.localStorage.getItem(KEY) === 'en' ? 'en' : 'fr'
+    return readLang(window.localStorage.getItem(LANG_STORAGE_KEY))
   } catch {
-    return 'fr'
+    return 'en'
   }
 }
 
@@ -34,10 +37,24 @@ export function t(fr: string, en: string): string {
   return current === 'en' ? en : fr
 }
 
+/** Localizes the built-in local destination name without altering user-defined names. */
+export function destinationName(
+  dest: { id: string; kind?: string; name: string },
+  activeLang: Lang = current,
+): string {
+  const isBuiltinLocal =
+    (dest.id === 'local' || dest.kind === 'local') &&
+    (dest.name === 'Disque local' || dest.name === 'Local disk')
+  if (isBuiltinLocal) {
+    return activeLang === 'en' ? 'Local disk' : 'Disque local'
+  }
+  return dest.name
+}
+
 /** Saves the language and reloads the page in it. */
 export function setLang(next: Lang) {
   if (next === current) return
-  window.localStorage.setItem(KEY, next)
+  window.localStorage.setItem(LANG_STORAGE_KEY, next)
   window.location.reload()
 }
 

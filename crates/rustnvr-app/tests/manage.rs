@@ -223,7 +223,7 @@ async fn add_edit_test_and_delete_a_camera_from_the_api() {
                 err["error"]["message"]
                     .as_str()
                     .unwrap()
-                    .contains("pas monté"),
+                    .contains("not mounted"),
                 "{err}"
             );
         } else {

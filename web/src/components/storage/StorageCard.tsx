@@ -5,7 +5,7 @@ import type { Destination, Storage } from '../../types/api'
 import { Badge, Card, CardHeader } from '../ui/Card'
 import { Meter } from '../ui/Meter'
 import { ErrorState, LoadingState } from '../ui/States'
-import { t } from '../../lib/i18n'
+import { destinationName, t } from '../../lib/i18n'
 
 const KIND: Record<Destination['kind'], string> = { local: t('Disque local', 'Local disk'), nas: 'NAS', s3: 'S3', sftp: 'SFTP' }
 
@@ -13,15 +13,16 @@ const KIND: Record<Destination['kind'], string> = { local: t('Disque local', 'Lo
 function DestinationRow({ dest, isDefault }: { dest: Destination; isDefault: boolean }) {
   const pct = diskPercent(dest.disk)
   const remote = isRemote(dest)
+  const label = destinationName(dest)
   return (
     <li className="space-y-1.5 py-3 first:pt-0 last:pb-0">
       <div className="flex items-center gap-2">
         <span className="min-w-0 truncate text-sm font-medium" title={dest.path}>
-          {dest.name}
+          {label}
         </span>
         {isDefault && <Badge tone="info">{t('Par défaut', 'Default')}</Badge>}
         {!dest.available ? <Badge tone="err">{t('Indisponible', 'Unavailable')}</Badge> : dest.low_space && <Badge tone="warn">{t('Espace faible', 'Low space')}</Badge>}
-        <span className="ml-auto shrink-0 text-xs text-muted">{KIND[dest.kind] !== dest.name && KIND[dest.kind]}</span>
+        <span className="ml-auto shrink-0 text-xs text-muted">{KIND[dest.kind] !== label && KIND[dest.kind]}</span>
         {!remote && <span className="tabular w-12 shrink-0 text-right text-sm font-semibold">{pct === null ? '—' : `${formatNumber(pct)} %`}</span>}
       </div>
       {!dest.available ? (
@@ -35,7 +36,7 @@ function DestinationRow({ dest, isDefault }: { dest: Destination; isDefault: boo
         </p>
       ) : (
         <>
-          <Meter value={pct} label={t(`Occupation de ${dest.name}`, `${dest.name} usage`)} />
+          <Meter value={pct} label={t(`Occupation de ${label}`, `${label} usage`)} />
           <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted tabular">
             <span>{dest.disk ? t(`${formatBytes(dest.disk.free_bytes)} libres sur ${formatBytes(dest.disk.total_bytes)}`, `${formatBytes(dest.disk.free_bytes)} free of ${formatBytes(dest.disk.total_bytes)}`) : t('Taille inconnue', 'Unknown size')}</span>
             <span>

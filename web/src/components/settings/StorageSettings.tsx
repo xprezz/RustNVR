@@ -13,7 +13,7 @@ import { Badge } from '../ui/Card'
 import { Meter } from '../ui/Meter'
 import { ConfirmDialog, Modal } from '../ui/Modal'
 import { ErrorState, LoadingState } from '../ui/States'
-import { locale, t } from '../../lib/i18n'
+import { destinationName, locale, t } from '../../lib/i18n'
 
 const inputCls = 'h-9 w-full rounded-md border border-line bg-bg-2 px-3 text-sm outline-none focus:border-accent disabled:opacity-60'
 
@@ -724,7 +724,7 @@ export function StorageSettings() {
                 {d.kind === 'local' ? <HardDrive className="mt-0.5 size-5 text-muted" aria-hidden /> : d.kind === 'nas' ? <Network className="mt-0.5 size-5 text-muted" aria-hidden /> : <Cloud className="mt-0.5 size-5 text-muted" aria-hidden />}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 font-medium">
-                    {d.name}
+                    {destinationName(d)}
                     {d.id === effectiveDefault && (
                       <Badge tone="info">
                         <Star className="size-3" aria-hidden />{t(' Par défaut', ' Default')}
@@ -768,7 +768,7 @@ export function StorageSettings() {
             </div>
             {d.disk && (
               <div className="max-w-md space-y-1">
-                <Meter value={pct} label={t(`Occupation de ${d.name}`, `Usage of ${d.name}`)} />
+                <Meter value={pct} label={t(`Occupation de ${destinationName(d)}`, `Usage of ${destinationName(d)}`)} />
                 <p className="text-xs text-muted tabular">
                   {formatPercent(pct)}{t(' utilisés · ', ' used · ')}{formatBytes(d.disk.free_bytes)}{t(' libres sur ', ' free of ')}{formatBytes(d.disk.total_bytes)}
                 </p>
