@@ -442,6 +442,7 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
   }
 
   return (
+    <>
     <Modal
       open={open}
       wide
@@ -608,12 +609,6 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
             </Button>
           </div>
         </div>
-        <FolderPickerModal
-          open={browseOpen}
-          initialPath={f.path}
-          onClose={() => setBrowseOpen(false)}
-          onSelect={(selected) => setF((p) => ({ ...p, path: selected }))}
-        />
         {f.kind === 'nas' && (
           <label className="flex items-start gap-2 text-sm sm:col-span-2">
             <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={f.requireMount} onChange={(e) => setF((p) => ({ ...p, requireMount: e.target.checked }))} />
@@ -650,6 +645,13 @@ mkdir -p /mnt/nas/rustnvr`}
         </div>
       </details>
     </Modal>
+    <FolderPickerModal
+      open={browseOpen}
+      initialPath={f.path}
+      onClose={() => setBrowseOpen(false)}
+      onSelect={(selected) => setF((p) => ({ ...p, path: selected }))}
+    />
+    </>
   )
 }
 

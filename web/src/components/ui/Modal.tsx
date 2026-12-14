@@ -36,11 +36,15 @@ export function Modal({ open, title, onClose, children, footer, wide = false, gu
     <dialog
       ref={ref}
       onCancel={(e) => {
+        if (e.target !== ref.current) return
+        e.stopPropagation()
         if (!guarded) return
         e.preventDefault()
         onClose()
       }}
-      onClose={() => {
+      onClose={(e) => {
+        if (e.target !== ref.current) return
+        e.stopPropagation()
         if (!openRef.current) return
         // Closed by the browser anyway (a second Escape): the page decides.
         if (guarded) ref.current?.showModal()
