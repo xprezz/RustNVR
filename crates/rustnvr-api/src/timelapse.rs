@@ -156,14 +156,14 @@ pub(crate) async fn timelapse(
     let day = day.strip_suffix(".mp4").unwrap_or(&day).to_owned();
     if !valid_day(&day) {
         return Err(ApiError::bad_request(
-            "jour attendu sous la forme AAAA-MM-JJ",
+            "expected date in YYYY-MM-DD format",
         ));
     }
     let path = roots(&state)
         .into_iter()
         .map(|(_, root)| root.join(DIR).join(&camera).join(format!("{day}.mp4")))
         .find(|p| p.is_file())
-        .ok_or_else(|| ApiError::not_found(format!("pas de time-lapse le {day}")))?;
+        .ok_or_else(|| ApiError::not_found(format!("no time-lapse for {day}")))?;
     // Serving a file never fails (`Infallible`): a missing file is a 404.
     let Ok(response) = ServeFile::new(&path).oneshot(req).await;
     Ok(response.into_response())
@@ -178,7 +178,7 @@ pub(crate) async fn make_timelapse(
     known_camera(&state, &camera)?;
     if !valid_day(&day) {
         return Err(ApiError::bad_request(
-            "jour attendu sous la forme AAAA-MM-JJ",
+            "expected date in YYYY-MM-DD format",
         ));
     }
     control(&state)?.make_timelapse(camera, day).await?;
@@ -195,7 +195,7 @@ pub(crate) async fn delete_timelapse(
     known_camera(&state, &camera)?;
     if !valid_day(&day) {
         return Err(ApiError::bad_request(
-            "jour attendu sous la forme AAAA-MM-JJ",
+            "expected date in YYYY-MM-DD format",
         ));
     }
     if control(&state)?
@@ -223,7 +223,7 @@ pub(crate) async fn delete_timelapse(
     .await
     .map_err(|e| ApiError::unavailable(e.to_string()))?;
     if removed == 0 && !failed {
-        return Err(ApiError::not_found(format!("pas de time-lapse le {day}")));
+        return Err(ApiError::not_found(format!("no time-lapse for {day}")));
     }
     tracing::info!(camera = %camera, day = %day, files = removed, "time-lapse removed");
     Ok(StatusCode::NO_CONTENT)

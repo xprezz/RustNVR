@@ -115,7 +115,7 @@ async function apiRequest<T>(method: string, path: string, body: unknown, timeou
     const text = await response.text()
     return (text.trim() === '' ? null : JSON.parse(text)) as T
   } catch {
-    throw new ApiError('decode', t('Réponse du serveur illisible', 'Unreadable server answer'), response.status)
+    throw new ApiError('decode', t('Réponse du serveur illisible', 'Unreadable server response'), response.status)
   }
 }
 

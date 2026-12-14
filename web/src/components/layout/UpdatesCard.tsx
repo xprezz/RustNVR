@@ -19,7 +19,7 @@ const INSTALL: Record<UpdateStatus['install'], { title: string; steps: string }>
   docker: {
     title: t('RustNVR tourne sous Docker', 'RustNVR runs in Docker'),
     steps:
-      t("Image publiée (ghcr.io/guiyomee/rustnvr), dans le dossier de compose.yaml :\n  docker compose pull && docker compose up -d\nPortainer : Stacks → rustnvr → « Update the stack » avec « Re-pull image ».\nImage construite depuis le code : « Pull and redeploy » en forçant la reconstruction, ou :\n  git pull && docker compose up -d --build", "Published image (ghcr.io/guiyomee/rustnvr), in the folder of compose.yaml:\n  docker compose pull && docker compose up -d\nPortainer: Stacks → rustnvr → « Update the stack » with « Re-pull image ».\nImage built from the code: « Pull and redeploy » forcing the rebuild, or:\n  git pull && docker compose up -d --build"),
+      t("Image publiée (ghcr.io/guiyomee/rustnvr), dans le dossier de compose.yaml :\n  docker compose pull && docker compose up -d\nPortainer : Stacks → rustnvr → « Update the stack » avec « Re-pull image ».\nImage construite depuis le code : « Pull and redeploy » en forçant la reconstruction, ou :\n  git pull && docker compose up -d --build", 'Published image (ghcr.io/guiyomee/rustnvr), in the compose.yaml folder:\n  docker compose pull && docker compose up -d\nPortainer: Stacks → rustnvr → "Update the stack" with "Re-pull image".\nImage built from source: "Pull and redeploy" with rebuild enabled, or:\n  git pull && docker compose up -d --build'),
   },
   systemd: {
     title: t('RustNVR tourne comme service systemd', 'RustNVR runs as a systemd service'),
@@ -48,14 +48,14 @@ const WATCH_MS = 4000
 function InstallProgress({ u, finished }: { u: UpdateStatus; finished: boolean }) {
   const s = u.install_state
   if (finished) {
-    return <p className="rounded-md border border-ok/40 bg-ok/10 p-3 text-ok">{t(`Mise à jour vers ${u.current} terminée : la page se recharge…`, `Update to ${u.current} finished: the page reloads…`)}</p>
+    return <p className="rounded-md border border-ok/40 bg-ok/10 p-3 text-ok">{t(`Mise à jour vers ${u.current} terminée : la page se recharge…`, `Update to ${u.current} complete: reloading page…`)}</p>
   }
   if (!s) return null
   if (s.state === 'requested' || s.state === 'running') {
     return (
       <p className="flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 p-3">
         <RefreshCw className="size-4 animate-spin" aria-hidden />
-        {t(`Mise à jour vers ${s.version ?? '?'} en cours : RustNVR va redémarrer (une minute environ). Cette page se rechargera toute seule.`, `Update to ${s.version ?? '?'} under way: RustNVR will restart (about a minute). This page will reload by itself.`)}
+        {t(`Mise à jour vers ${s.version ?? '?'} en cours : RustNVR va redémarrer (une minute environ). Cette page se rechargera toute seule.`, `Update to ${s.version ?? '?'} in progress: RustNVR will restart (about a minute). This page will reload automatically.`)}
       </p>
     )
   }
@@ -171,7 +171,7 @@ export function UpdatesCard() {
                 <Button
                   variant="primary"
                   icon={<Download className="size-4" />}
-                  disabledReason={readOnly ?? (underWay ? t('Mise à jour déjà en cours.', 'Update already under way.') : busy ? t('En cours…', 'In progress…') : null)}
+                  disabledReason={readOnly ?? (underWay ? t('Mise à jour déjà en cours.', 'Update already in progress.') : busy ? t('En cours…', 'In progress…') : null)}
                   onClick={() => setConfirm(true)}
                 >
                   {t(`Mettre à jour vers ${u.latest}`, `Update to ${u.latest}`)}

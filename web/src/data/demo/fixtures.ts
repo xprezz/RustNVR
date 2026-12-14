@@ -3,6 +3,7 @@
 
 import type { Camera, StreamStats } from '../../types/api'
 import { DEMO_SITE } from '../../lib/build'
+import { t } from '../../lib/i18n'
 
 export const DEMO_PREFIX = 'demo-'
 
@@ -33,12 +34,12 @@ interface DemoCameraSpec {
 }
 
 export const DEMO_CAMERAS: DemoCameraSpec[] = [
-  { id: 'demo-entree', name: 'Entrée (démo)', codec: 'h265', width: 2560, height: 1440, fps: 20, kbps: 3800, hue: 210 },
-  { id: 'demo-garage', name: 'Garage (démo)', codec: 'h264', width: 1920, height: 1080, fps: 25, kbps: 4100, hue: 30 },
-  { id: 'demo-jardin', name: 'Jardin (démo)', codec: 'h265', width: 2688, height: 1520, fps: 15, kbps: 2900, hue: 130, gap: [2.2, 3.1] },
-  { id: 'demo-parking', name: 'Parking (démo)', codec: 'h264', width: 1920, height: 1080, fps: 25, kbps: 4000, hue: 260 },
-  { id: 'demo-allee', name: 'Allée (démo)', codec: 'h264', width: 1280, height: 720, fps: 15, kbps: 1500, hue: 340, offlineMinutes: 42 },
-  { id: 'demo-atelier', name: 'Atelier (démo)', codec: 'h265', width: 1920, height: 1080, fps: 20, kbps: 2200, hue: 180 },
+  { id: 'demo-entree', name: t('Entrée (démo)', 'Entrance (demo)'), codec: 'h265', width: 2560, height: 1440, fps: 20, kbps: 3800, hue: 210 },
+  { id: 'demo-garage', name: t('Garage (démo)', 'Garage (demo)'), codec: 'h264', width: 1920, height: 1080, fps: 25, kbps: 4100, hue: 30 },
+  { id: 'demo-jardin', name: t('Jardin (démo)', 'Garden (demo)'), codec: 'h265', width: 2688, height: 1520, fps: 15, kbps: 2900, hue: 130, gap: [2.2, 3.1] },
+  { id: 'demo-parking', name: t('Parking (démo)', 'Parking (demo)'), codec: 'h264', width: 1920, height: 1080, fps: 25, kbps: 4000, hue: 260 },
+  { id: 'demo-allee', name: t('Allée (démo)', 'Driveway (demo)'), codec: 'h264', width: 1280, height: 720, fps: 15, kbps: 1500, hue: 340, offlineMinutes: 42 },
+  { id: 'demo-atelier', name: t('Atelier (démo)', 'Workshop (demo)'), codec: 'h265', width: 1920, height: 1080, fps: 20, kbps: 2200, hue: 180 },
 ]
 
 export function demoSpec(id: string): DemoCameraSpec | undefined {
@@ -67,7 +68,7 @@ export function demoCamera(spec: DemoCameraSpec, now: number, jitter: number): C
     status: offline ? 'retrying' : 'online',
     attempt: offline ? 7 : null,
     retry_in_ms: offline ? 30_000 : null,
-    last_error: offline ? 'DESCRIBE failed: Unable to connect to RTSP server (démo)' : null,
+    last_error: offline ? t('DESCRIBE failed: Unable to connect to RTSP server (démo)', 'DESCRIBE failed: Unable to connect to RTSP server (demo)') : null,
     online_since_ms: offline ? null : now - 9 * 3600_000,
     codec: offline ? null : spec.codec,
     width: offline ? null : spec.width,

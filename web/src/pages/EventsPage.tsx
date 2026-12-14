@@ -98,7 +98,7 @@ export function EventsPage() {
         <PageHeader title={t('Événements', 'Events')} />
         <Card>
           <Unavailable title={t('Aucun événement disponible', 'No event available')} route="GET /api/v1/events">
-            {t("Ce serveur n'enregistre pas d'événements : sa base de données n'a pas pu être ouverte au démarrage (voir le journal de RustNVR). Les enregistrements continus restent consultables dans « Lecture ».", "This server does not record events: its database could not be opened at startup (see the RustNVR log). Continuous recordings can still be watched in « Playback ».")}
+            {t("Ce serveur n'enregistre pas d'événements : sa base de données n'a pas pu être ouverte au démarrage (voir le journal de RustNVR). Les enregistrements continus restent consultables dans « Lecture ».", 'This server does not record events: its database could not be opened at startup (see the RustNVR log). Continuous recordings can still be watched in "Playback".')}
           </Unavailable>
         </Card>
       </>
@@ -241,7 +241,7 @@ export function EventsPage() {
         open={toDelete !== null}
         danger
         title={t('Supprimer cet événement ?', 'Delete this event?')}
-        message={toDelete ? t(`L’événement de ${formatTime(toDelete.start_ms)} et son image sont effacés pour de bon. La vidéo reste (page Vidéos pour la supprimer).`, `The event of ${formatTime(toDelete.start_ms)} and its picture are erased for good. The video stays (Videos page to delete it).`) : ''}
+        message={toDelete ? t(`L’événement de ${formatTime(toDelete.start_ms)} et son image sont effacés pour de bon. La vidéo reste (page Vidéos pour la supprimer).`, `The event at ${formatTime(toDelete.start_ms)} and its image will be permanently deleted. The video remains (use the Videos page to delete it).`) : ''}
         confirmLabel={t('Supprimer', 'Delete')}
         onConfirm={() => toDelete && void removeEvent(toDelete)}
         onCancel={() => setToDelete(null)}

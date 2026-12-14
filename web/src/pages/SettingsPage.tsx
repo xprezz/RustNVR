@@ -158,7 +158,7 @@ function Section({ category }: { category: Category }) {
     case 'general':
       return (
         <SettingsSection title={t('Général', 'General')} description={t('Préférences de cette interface, enregistrées dans le navigateur.', 'Preferences of this interface, saved in the browser.')}>
-          <SettingRow label={t('Thème', 'Theme')} help={t('Retenu par ce navigateur. « Système » suit le réglage clair ou sombre de l’appareil.', 'Kept by this browser. « System » follows the light or dark setting of the device.')}>
+          <SettingRow label={t('Thème', 'Theme')} help={t('Retenu par ce navigateur. « Système » suit le réglage clair ou sombre de l’appareil.', 'Saved in this browser. "System" follows your device\'s light or dark setting.')}>
             <ThemeSetting />
           </SettingRow>
           <SettingRow label={t('Couleur', 'Color')} help={t('Boutons, sélection et liens. Retenue par ce navigateur ; ajustée au thème pour rester lisible.', 'Buttons, selection and links. Kept by this browser; adjusted to the theme to stay readable.')}>
@@ -175,7 +175,7 @@ function Section({ category }: { category: Category }) {
               onChange={setLang}
             />
           </SettingRow>
-          <SettingRow label={t("Page d'accueil", 'Home page')} help={t("Page ouverte par ce navigateur à l'adresse de RustNVR, par exemple le mur d'écrans pour un écran qui lui est réservé. Le menu « Vue d'ensemble » y mène toujours.", "Page this browser opens at RustNVR's address, for instance the video wall on a screen kept for it. The « Overview » menu still leads to the overview.")}>
+          <SettingRow label={t("Page d'accueil", 'Home page')} help={t("Page ouverte par ce navigateur à l'adresse de RustNVR, par exemple le mur d'écrans pour un écran qui lui est réservé. Le menu « Vue d'ensemble » y mène toujours.", 'Default page opened by this browser at RustNVR\'s address, such as the video wall on a dedicated display. The "Overview" menu still links to the overview.')}>
             <HomePageSetting />
           </SettingRow>
         </SettingsSection>
@@ -237,8 +237,8 @@ function Section({ category }: { category: Category }) {
           <SettingRow label={t('Caméras avec détection', 'Cameras with detection')}>
             {formatNumber(cameras.filter((c) => c.motion.enabled).length)} / {formatNumber(cameras.length)}
           </SettingRow>
-          <SettingRow label={t('Mouvement en cours', 'Motion now')}>
-            {cameras.filter((c) => c.motion.active).map((c) => c.name).join(', ') || 'aucun'}
+          <SettingRow label={t('Mouvement en cours', 'Active motion')}>
+            {cameras.filter((c) => c.motion.active).map((c) => c.name).join(', ') || t('aucun', 'none')}
           </SettingRow>
           <GeneralSettingsForm section="motion" />
         </SettingsSection>
@@ -247,7 +247,7 @@ function Section({ category }: { category: Category }) {
       return (
         <SettingsSection
           title={t('Trajets entre caméras', 'Journeys between cameras')}
-          description={t("Indiquez quelle caméra peut suivre quelle autre (« Sonnette → Entrée »). Quand l'IA reconnaît le même objet sur une caméra puis sur la suivante dans le délai, les deux événements forment un seul trajet, affiché d'un bloc dans Événements et relu caméras côte à côte. Il faut l'IA : sans objet reconnu, pas de trajet.", "Tell which camera may follow which other (« Doorbell → Entrance »). When the AI recognizes the same object on a camera then on the next one within the delay, both events make one journey, shown as one block in Events and played back cameras side by side. It needs the AI: no recognized object, no journey.")}
+          description={t("Indiquez quelle caméra peut suivre quelle autre (« Sonnette → Entrée »). Quand l'IA reconnaît le même objet sur une caméra puis sur la suivante dans le délai, les deux événements forment un seul trajet, affiché d'un bloc dans Événements et relu caméras côte à côte. Il faut l'IA : sans objet reconnu, pas de trajet.", 'Define which camera can follow another (e.g., "Doorbell → Entrance"). When AI recognizes the same object on one camera and then the next within the timeout, both events form a single journey—grouped in Events and played back side by side. Requires AI object recognition.')}
           available={cap('journeys')}
         >
           <JourneySettingsForm />
@@ -349,11 +349,11 @@ function Section({ category }: { category: Category }) {
                 ? t(`${formatBytes(system.service_memory_bytes)} sur ${formatBytes(system.service_memory_limit_bytes)} autorisés`, `${formatBytes(system.service_memory_bytes)} out of ${formatBytes(system.service_memory_limit_bytes)} allowed`)
                 : formatBytes(system.service_memory_bytes)}
           </SettingRow>
-          <SettingRow label={t('CPU de RustNVR (avec FFmpeg)', 'RustNVR CPU (with FFmpeg)')} help={t("En pourcentage d'un cœur, comme docker stats : 200 % = deux cœurs pleins.", 'As a percentage of one core, like docker stats: 200 % = two full cores.')}>
-            {system?.service_cpu_percent == null ? '—' : `${formatNumber(system.service_cpu_percent, 1)} %`}
+          <SettingRow label={t('CPU de RustNVR (avec FFmpeg)', 'RustNVR CPU (with FFmpeg)')} help={t("En pourcentage d'un cœur, comme docker stats : 200 % = deux cœurs pleins.", 'As a percentage of one core, like docker stats: 200% = two full cores.')}>
+            {system?.service_cpu_percent == null ? '—' : t(`${formatNumber(system.service_cpu_percent, 1)} %`, `${formatNumber(system.service_cpu_percent, 1)}%`)}
           </SettingRow>
-          <SettingRow label={t('Programme RustNVR seul', 'RustNVR program alone')} help={t("Sans les FFmpeg qu'il lance : mémoire résidente et CPU en % d'un cœur.", 'Without the FFmpeg processes it starts: resident memory and CPU as % of one core.')}>
-            {`${formatBytes(system?.process_rss_bytes)} · ${system?.process_cpu_percent == null ? '—' : `${formatNumber(system.process_cpu_percent, 1)} %`}`}
+          <SettingRow label={t('Programme RustNVR seul', 'RustNVR process alone')} help={t("Sans les FFmpeg qu'il lance : mémoire résidente et CPU en % d'un cœur.", 'Without the FFmpeg processes it spawns: resident memory and CPU as % of one core.')}>
+            {`${formatBytes(system?.process_rss_bytes)} · ${system?.process_cpu_percent == null ? '—' : t(`${formatNumber(system.process_cpu_percent, 1)} %`, `${formatNumber(system.process_cpu_percent, 1)}%`)}`}
           </SettingRow>
           <SettingRow label={t('Machine', 'Machine')} help={t('Toute la machine (sous Docker : la machine hôte), CPU sur tous les cœurs ; affichée en haut de page.', 'The whole machine (under Docker: the host), CPU over all cores; shown at the top of the page.')}>
             {`CPU ${formatPercent(system?.cpu_percent)} · RAM ${formatBytes(system?.memory_used_bytes)} / ${formatBytes(system?.memory_total_bytes)}`}

@@ -173,7 +173,7 @@ export const Timeline = memo(function Timeline({ rows, start, end, recordings, m
                       <span className="tabular">{formatTime(hover.t, true)}</span>
                       <span className="text-muted">
                         {' · '}
-                        {hover.t > now ? 'futur' : covers(rec, hover.t) ? t('enregistré', 'recorded') : t('non enregistré', 'not recorded')}
+                        {hover.t > now ? t('futur', 'future') : covers(rec, hover.t) ? t('enregistré', 'recorded') : t('non enregistré', 'not recorded')}
                         {covers(motion?.[row.id], hover.t) ? t(' · mouvement', ' · motion') : ''}
                       </span>
                     </div>

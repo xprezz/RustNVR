@@ -99,7 +99,7 @@ function CreateBackup({ blocked }: { blocked: string | null }) {
       <p className="text-xs text-muted">
         {t(
           'Un fichier chiffré avec la configuration : config.toml, tout ce qui a été réglé dans l’interface (caméras et leurs mots de passe, stockage, MQTT, IA, webhooks…) et la détection de chaque caméra (zones, lignes de passage, masques). Ni les enregistrements, ni les événements, ni les comptes.',
-          'An encrypted file with the configuration: config.toml, everything set in the interface (cameras and their passwords, storage, MQTT, AI, webhooks…) and the detection of each camera (zones, crossing lines, masks). Neither recordings, nor events, nor accounts.',
+          'An encrypted file containing the configuration: config.toml, everything configured in the interface (cameras and their passwords, storage, MQTT, AI, webhooks…), and each camera\'s detection settings (zones, crossing lines, masks). Excludes recordings, events, and user accounts.',
         )}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -108,7 +108,7 @@ function CreateBackup({ blocked }: { blocked: string | null }) {
           <input type="password" autoComplete="new-password" className={inputCls} value={pass} disabled={blocked !== null} onChange={(e) => setPass(e.target.value)} />
         </label>
         <label className="text-sm">
-          {t('La même, encore', 'The same, again')}
+          {t('La même, encore', 'Confirm passphrase')}
           <input type="password" autoComplete="new-password" className={inputCls} value={again} disabled={blocked !== null} onChange={(e) => setAgain(e.target.value)} />
         </label>
       </div>
@@ -170,11 +170,11 @@ function RestoreBackup({ blocked }: { blocked: string | null }) {
       setBusy(false)
     }
   }
-  const analyseReason = blocked ?? (!file ? t('Choisissez un fichier .rnvrbak.', 'Choose a .rnvrbak file.') : !pass ? t('Phrase secrète de la sauvegarde manquante.', 'Passphrase of the backup missing.') : busy ? t('Lecture en cours…', 'Reading…') : null)
+  const analyseReason = blocked ?? (!file ? t('Choisissez un fichier .rnvrbak.', 'Choose a .rnvrbak file.') : !pass ? t('Phrase secrète de la sauvegarde manquante.', 'Backup passphrase is missing.') : busy ? t('Lecture en cours…', 'Reading…') : null)
   const restoreReason =
     blocked ??
     (chosen.length === 0 && !motion
-        ? t('Rien de coché.', 'Nothing ticked.')
+        ? t('Rien de coché.', 'Nothing selected.')
         : busy
           ? t('Restauration en cours…', 'Restoring…')
           : done
@@ -214,13 +214,13 @@ function RestoreBackup({ blocked }: { blocked: string | null }) {
         </label>
       </div>
       <Button icon={<FileSearch className="size-4" />} disabledReason={analyseReason} onClick={() => void analyse()}>
-        {t('Analyser', 'Analyse')}
+        {t('Analyser', 'Analyze')}
       </Button>
 
       {preview && (
         <div className="space-y-3 rounded-md border border-line p-4">
           <p className="text-xs text-muted">
-            {t(`Sauvegarde du ${formatDateTime(preview.created_ms)}, RustNVR ${preview.rustnvr}. Cochez ce qu’il faut restaurer : les fichiers cochés remplacent ceux d’ici.`, `Backup of ${formatDateTime(preview.created_ms)}, RustNVR ${preview.rustnvr}. Tick what to restore: the ticked files replace the ones here.`)}
+            {t(`Sauvegarde du ${formatDateTime(preview.created_ms)}, RustNVR ${preview.rustnvr}. Cochez ce qu’il faut restaurer : les fichiers cochés remplacent ceux d’ici.`, `Backup from ${formatDateTime(preview.created_ms)}, RustNVR ${preview.rustnvr}. Select what to restore: checked files will replace the current ones.`)}
           </p>
           <ul className="space-y-1.5 text-sm">
             {preview.files.map((f) => {
@@ -400,17 +400,17 @@ function AutoBackup({ blocked }: { blocked: string | null }) {
       <p className="text-xs text-muted">
         {t(
           'RustNVR fait lui-même cette sauvegarde chiffrée à intervalle régulier, dans le dossier .rustnvr-backups du stockage choisi (de préférence le NAS : elle survit à la perte du disque du serveur), et ne garde que les dernières. La phrase secrète est enregistrée sur le serveur (backup.ui.toml, à côté de config.toml) : notez-la aussi ailleurs, sans elle les fichiers sont illisibles.',
-          'RustNVR makes this encrypted backup by itself at regular intervals, in the .rustnvr-backups folder of the chosen storage (the NAS, preferably: it survives the loss of the server’s disk), and keeps only the last ones. The passphrase is stored on the server (backup.ui.toml, next to config.toml): write it down elsewhere too, without it the files cannot be read.',
+          'RustNVR creates this encrypted backup automatically at regular intervals in the .rustnvr-backups folder of the chosen storage (preferably a NAS, so it survives a server disk failure) and keeps only the most recent backups. The passphrase is stored on the server (backup.ui.toml, next to config.toml): write it down elsewhere too—without it, the files cannot be decrypted.',
         )}
       </p>
       {loaded.error !== null && <p className="text-sm text-err">{describeError(loaded.error)}</p>}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="size-4 accent-accent" checked={enabled} disabled={blocked !== null || !view} onChange={(e) => setEnabled(e.target.checked)} />
-        {t('Faire une sauvegarde automatique', 'Make an automatic backup')}
+        {t('Faire une sauvegarde automatique', 'Enable automatic backup')}
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm">
-          {t('Où', 'Where')}
+          {t('Où', 'Destination')}
           <select className={inputCls} value={destination} disabled={blocked !== null || !view} onChange={(e) => setDestination(e.target.value)}>
             <option value="">{t('— choisir —', '— choose —')}</option>
             {destinations.map((d) => (
@@ -422,7 +422,7 @@ function AutoBackup({ blocked }: { blocked: string | null }) {
           </select>
         </label>
         <label className="text-sm">
-          {t('Fréquence', 'How often')}
+          {t('Fréquence', 'Frequency')}
           <select className={inputCls} value={every} disabled={blocked !== null || !view} onChange={(e) => setEvery(Number(e.target.value))}>
             {everyOptions.map((o) => (
               <option key={o.days} value={o.days}>
@@ -442,7 +442,7 @@ function AutoBackup({ blocked }: { blocked: string | null }) {
           <input type="password" autoComplete="new-password" className={inputCls} value={pass} disabled={blocked !== null || !view} onChange={(e) => setPass(e.target.value)} />
         </label>
         <label className="text-sm">
-          {t('La même, encore', 'The same, again')}
+          {t('La même, encore', 'Confirm passphrase')}
           <input type="password" autoComplete="new-password" className={inputCls} value={again} disabled={blocked !== null || !view} onChange={(e) => setAgain(e.target.value)} />
         </label>
       </div>

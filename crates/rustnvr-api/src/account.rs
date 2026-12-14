@@ -35,7 +35,7 @@ fn database(state: &ApiState) -> Result<&Database, ApiError> {
 fn account(principal: Option<axum::Extension<Principal>>) -> Result<String, ApiError> {
     principal
         .and_then(|p| p.0.username)
-        .ok_or_else(|| ApiError::bad_request("aucun compte connecté"))
+        .ok_or_else(|| ApiError::bad_request("no signed-in account"))
 }
 
 /// `GET /auth/totp`.
@@ -95,7 +95,7 @@ pub(crate) async fn totp_setup(
         .is_some()
     {
         return Err(ApiError::bad_request(
-            "la double authentification est déjà active",
+            "two-factor authentication is already enabled",
         ));
     }
     let secret = crate::totp::new_secret().map_err(unavailable)?;
@@ -139,11 +139,11 @@ pub(crate) async fn totp_enable(
         .filter(|(_, since)| since.elapsed() < PENDING_FOR)
         .map(|(secret, _)| secret.clone())
         .ok_or_else(|| {
-            ApiError::bad_request("aucune activation en cours : recommencez depuis le début")
+            ApiError::bad_request("no activation in progress: start over from the beginning")
         })?;
     let now = unix_ms(SystemTime::now()) / 1000;
     let step = crate::totp::matching_step(&secret, &input.code, now).ok_or_else(|| {
-        ApiError::bad_request("code incorrect : vérifiez l'heure du téléphone et réessayez")
+        ApiError::bad_request("invalid code: check your phone's clock and try again")
     })?;
     let codes = crate::totp::new_recovery_codes().map_err(unavailable)?;
     let hashes: Vec<String> = codes
@@ -155,7 +155,7 @@ pub(crate) async fn totp_enable(
         .await
         .map_err(unavailable)?
     {
-        return Err(ApiError::bad_request("ce compte n'existe pas dans la base"));
+        return Err(ApiError::bad_request("account does not exist in database"));
     }
     // The code just typed cannot be used again to sign in.
     let _ = db.use_totp_step(&username, step).await;
@@ -189,12 +189,12 @@ pub(crate) async fn totp_disable(
         .user_secret(&username)
         .await
         .map_err(unavailable)?
-        .ok_or_else(|| ApiError::bad_request("ce compte n'existe pas dans la base"))?;
+        .ok_or_else(|| ApiError::bad_request("account does not exist in database"))?;
     if !check_password(hash, input.password).await {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "mot de passe incorrect",
+            "incorrect password",
         ));
     }
     db.set_user_totp(&username, None, &[])
@@ -216,7 +216,7 @@ pub(crate) async fn remove_user_totp(
         .await
         .map_err(unavailable)?
     {
-        return Err(ApiError::not_found(format!("aucun compte {name:?}")));
+        return Err(ApiError::not_found(format!("no account {name:?}")));
     }
     tracing::info!(user = %name, "two-step login removed by an administrator");
     Ok(StatusCode::NO_CONTENT)
@@ -279,12 +279,12 @@ pub(crate) async fn create_token(
     let name = input.name.trim();
     if name.is_empty() || name.chars().count() > MAX_TOKEN_NAME {
         return Err(ApiError::bad_request(format!(
-            "nom du jeton : 1 à {MAX_TOKEN_NAME} caractères"
+            "token name: 1 to {MAX_TOKEN_NAME} characters"
         )));
     }
     if db.api_tokens(&username).await.map_err(unavailable)?.len() >= MAX_TOKENS {
         return Err(ApiError::bad_request(format!(
-            "{MAX_TOKENS} jetons au plus par compte : révoquez-en un"
+            "at most {MAX_TOKENS} tokens per account: revoke one first"
         )));
     }
     let (secret, _) = new_token().map_err(unavailable)?;
@@ -318,7 +318,7 @@ pub(crate) async fn delete_token(
         .await
         .map_err(unavailable)?
     {
-        return Err(ApiError::not_found(format!("aucun jeton {id}")));
+        return Err(ApiError::not_found(format!("no token {id}")));
     }
     tracing::info!(user = %username, token = id, "API token revoked");
     Ok(StatusCode::NO_CONTENT)

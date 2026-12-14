@@ -102,9 +102,9 @@ function Routes() {
   if (viewer && adminPage(path))
     page = (
       <Card>
-        <EmptyState title={t('Page réservée aux administrateurs', 'Page for administrators only')}>
+        <EmptyState title={t('Page réservée aux administrateurs', 'Administrators only')}>
           <Link to="/" className="text-accent hover:underline">
-            {t("Retour à la vue d'ensemble", "Back to the overview")}
+            {t("Retour à la vue d'ensemble", "Back to overview")}
           </Link>
         </EmptyState>
       </Card>
@@ -124,7 +124,7 @@ function Routes() {
       <Card>
         <EmptyState title={t('Page introuvable', 'Page not found')}>
           <Link to="/" className="text-accent hover:underline">
-            {t("Retour à la vue d'ensemble", "Back to the overview")}
+            {t("Retour à la vue d'ensemble", "Back to overview")}
           </Link>
         </EmptyState>
       </Card>

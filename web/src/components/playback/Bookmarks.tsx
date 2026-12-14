@@ -99,10 +99,10 @@ export function BookmarkDialog({
         )}
         <label className="block">
           <span className="mb-1 block text-xs text-muted">{t('Note', 'Note')}</span>
-          <input autoFocus className={`${input} w-full`} maxLength={MAX_NOTE} placeholder={t('Ex. : livraison colis, facteur, voisin…', 'E.g.: parcel delivery, postman, neighbour…')} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
+          <input autoFocus className={`${input} w-full`} maxLength={MAX_NOTE} placeholder={t('Ex. : livraison colis, facteur, voisin…', 'E.g., package delivery, mail carrier, neighbor…')} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
         </label>
         {error && <p className="text-err">{error}</p>}
-        <p className="text-xs text-muted">{t('Le signet apparaît sur la timeline et dans la liste du jour, pour tous les appareils. Il ne protège pas la vidéo de la rétention (bouton « Protéger »).', 'The bookmark shows on the timeline and in the list of the day, on every device. It does not protect the video from retention (« Protect » button).')}</p>
+        <p className="text-xs text-muted">{t('Le signet apparaît sur la timeline et dans la liste du jour, pour tous les appareils. Il ne protège pas la vidéo de la rétention (bouton « Protéger »).', 'The bookmark appears on the timeline and in the daily list on all devices. It does not protect the video from retention (use the "Protect" button).')}</p>
       </form>
     </Modal>
   )
@@ -140,13 +140,13 @@ export function BookmarkList({
   }
   return (
     <Card>
-      <CardHeader title={t('Signets du jour', 'Bookmarks of the day')} subtitle={t('Les moments notés sur ces caméras', 'Moments noted on these cameras')} icon={<BookmarkIcon className="size-4" />} />
+      <CardHeader title={t('Signets du jour', "Today's bookmarks")} subtitle={t('Les moments notés sur ces caméras', 'Marked moments on these cameras')} icon={<BookmarkIcon className="size-4" />} />
       {error && !list ? (
         <ErrorState compact error={error} onRetry={onReload} />
       ) : !list ? (
         <LoadingState compact />
       ) : list.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted">{t('Aucun. Le bouton « Signet » note le moment en cours de lecture (« livraison colis ») pour le retrouver sans tout relire.', 'None. The « Bookmark » button notes the moment being played (« parcel delivery ») to find it again without watching everything.')}</p>
+        <p className="px-4 py-3 text-sm text-muted">{t('Aucun. Le bouton « Signet » note le moment en cours de lecture (« livraison colis ») pour le retrouver sans tout relire.', 'None. Use the "Bookmark" button to mark the current playback time (e.g., "package delivery") so you can find it again quickly.')}</p>
       ) : (
         <ul className="divide-y divide-line">
           {list.map((b) => (

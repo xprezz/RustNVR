@@ -110,7 +110,7 @@ export function createLiveSource(): DataSource {
               const c = msg.crossing
               if (c.object) {
                 const name = store.getState().cameras.find((x) => x.id === c.camera)?.name ?? c.camera
-                store.notify('info', t(`${name} : ${objectLabel(c.object)} — ligne « ${c.line} » franchie`, `${name}: ${objectLabel(c.object)} — line « ${c.line} » crossed`), c.camera)
+                store.notify('info', t(`${name} : ${objectLabel(c.object)} — ligne « ${c.line} » franchie`, `${name}: ${objectLabel(c.object)} — line "${c.line}" crossed`), c.camera)
               }
               break
             }

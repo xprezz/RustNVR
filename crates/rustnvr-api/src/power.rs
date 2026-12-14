@@ -67,16 +67,16 @@ fn manager() -> Manager {
 }
 
 fn view(manager: Manager) -> PowerDto {
-    let ha = "dans Home Assistant : Paramètres → Apps → RustNVR";
+    let ha = "in Home Assistant: Settings → Apps → RustNVR";
     let (restart, stop) = match manager {
         Manager::Systemd => (None, None),
         Manager::Docker => (
             None,
-            Some("sous Docker, le conteneur repartirait aussitôt : docker stop rustnvr".to_owned()),
+            Some("under Docker, the container would restart immediately: run docker stop rustnvr".to_owned()),
         ),
         Manager::HomeAssistant => (Some(ha.to_owned()), Some(ha.to_owned())),
         Manager::None => (
-            Some("RustNVR a été lancé à la main : rien ne le relancerait".to_owned()),
+            Some("RustNVR was started manually: nothing would restart it".to_owned()),
             None,
         ),
     };

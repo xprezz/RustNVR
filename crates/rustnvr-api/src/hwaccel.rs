@@ -409,7 +409,7 @@ async fn test(ffmpeg: &str, args: Vec<String>, driver: Option<&str>) -> Result<(
     }
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("FFmpeg ne démarre pas ({ffmpeg:?}) : {e}"))?;
+        .map_err(|e| format!("FFmpeg failed to start ({ffmpeg:?}): {e}"))?;
     let mut stderr = child.stderr.take();
     let run = async {
         let mut text = String::new();
@@ -420,13 +420,13 @@ async fn test(ffmpeg: &str, args: Vec<String>, driver: Option<&str>) -> Result<(
     };
     match tokio::time::timeout(TEST_TIMEOUT, run).await {
         Err(_) => Err(format!(
-            "essai trop long (plus de {} s)",
+            "test timed out (more than {} s)",
             TEST_TIMEOUT.as_secs()
         )),
         Ok((Err(e), _)) => Err(e.to_string()),
         Ok((Ok(status), _)) if status.success() => Ok(()),
         Ok((Ok(status), text)) => {
-            Err(failure_reason(&text).unwrap_or_else(|| format!("FFmpeg : {status}")))
+            Err(failure_reason(&text).unwrap_or_else(|| format!("FFmpeg: {status}")))
         }
     }
 }
@@ -458,7 +458,7 @@ pub(crate) async fn detect(
                     }
                     Err(e) => {
                         tracing::debug!(error = %e, "NVENC test conversion failed");
-                        failures.push(format!("{card} (NVENC) : {e}"));
+                        failures.push(format!("{card} (NVENC): {e}"));
                     }
                 }
             }
@@ -468,7 +468,7 @@ pub(crate) async fn detect(
                 vendor,
             } => {
                 for driver in vaapi_drivers(vendor) {
-                    let name = driver.unwrap_or("défaut");
+                    let name = driver.unwrap_or("default");
                     // With a capped bit rate first; some drivers offer
                     // constant QP only.
                     let mut errors = Vec::new();
@@ -491,16 +491,16 @@ pub(crate) async fn detect(
                         }
                     }
                     let detail = match errors.as_slice() {
-                        [rate, qp] if rate != qp => format!("{rate} ; à QP constant : {qp}"),
+                        [rate, qp] if rate != qp => format!("{rate}; at constant QP: {qp}"),
                         [first, ..] => first.clone(),
                         [] => String::new(),
                     };
-                    failures.push(format!("{card} (VAAPI, pilote {name}) : {detail}"));
+                    failures.push(format!("{card} (VAAPI, driver {name}): {detail}"));
                 }
             }
         }
     }
-    Err(NoEncoder::Failed(failures.join(" ; ")))
+    Err(NoEncoder::Failed(failures.join("; ")))
 }
 
 #[cfg(test)]
@@ -698,7 +698,7 @@ mod tests {
         else {
             panic!("failure expected");
         };
-        assert!(reason.contains("FFmpeg ne démarre pas"), "{reason}");
-        assert!(reason.contains("pilote i965"), "{reason}");
+        assert!(reason.contains("FFmpeg failed to start"), "{reason}");
+        assert!(reason.contains("driver i965"), "{reason}");
     }
 }

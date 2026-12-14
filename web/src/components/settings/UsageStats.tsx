@@ -15,12 +15,12 @@ type Measure = 'cpu' | 'host_cpu' | 'mem' | 'host_mem' | 'gpu' | 'kbps'
 
 /** How each measure of the server is named and written. */
 const MEASURES: { key: Measure; label: string; unit: (v: number) => string; help: string }[] = [
-  { key: 'cpu', label: t('Processeur de RustNVR', 'RustNVR processor'), unit: (v) => `${formatPercent(v)}`, help: t('RustNVR et ses FFmpeg, en % d’un cœur (200 % : deux cœurs pleins).', 'RustNVR and its FFmpeg, in % of one core (200 %: two full cores).') },
-  { key: 'host_cpu', label: t('Processeur de la machine', 'Machine processor'), unit: (v) => `${formatPercent(v)}`, help: t('Toute la machine (ou le conteneur), en % de tous ses cœurs.', 'The whole machine (or container), in % of all its cores.') },
-  { key: 'mem', label: t('Mémoire de RustNVR', 'RustNVR memory'), unit: (v) => formatBytes(v), help: t('RustNVR et ses FFmpeg.', 'RustNVR and its FFmpeg.') },
-  { key: 'host_mem', label: t('Mémoire de la machine', 'Machine memory'), unit: (v) => formatBytes(v), help: t('Mémoire utilisée par toute la machine.', 'Memory in use on the whole machine.') },
-  { key: 'gpu', label: t('Puce graphique', 'Graphics chip'), unit: (v) => `${formatPercent(v)}`, help: t('Occupation de toute la carte, tous programmes confondus (Intel, AMD ; inconnue pour NVIDIA).', 'Busy share of the whole card, all programs together (Intel, AMD; unknown for NVIDIA).') },
-  { key: 'kbps', label: t('Débit des caméras', 'Camera bit rate'), unit: (v) => formatBitrate(v), help: t('Ce que les caméras envoient, tous flux confondus : à peu près ce qui s’écrit sur le disque.', 'What the cameras send, all streams together: about what is written to disk.') },
+  { key: 'cpu', label: t('Processeur de RustNVR', 'RustNVR CPU'), unit: (v) => `${formatPercent(v)}`, help: t('RustNVR et ses FFmpeg, en % d’un cœur (200 % : deux cœurs pleins).', 'RustNVR and its FFmpeg processes, as % of one core (200%: two full cores).') },
+  { key: 'host_cpu', label: t('Processeur de la machine', 'Machine CPU'), unit: (v) => `${formatPercent(v)}`, help: t('Toute la machine (ou le conteneur), en % de tous ses cœurs.', 'The entire machine (or container), as % of all cores.') },
+  { key: 'mem', label: t('Mémoire de RustNVR', 'RustNVR memory'), unit: (v) => formatBytes(v), help: t('RustNVR et ses FFmpeg.', 'RustNVR and its FFmpeg processes.') },
+  { key: 'host_mem', label: t('Mémoire de la machine', 'Machine memory'), unit: (v) => formatBytes(v), help: t('Mémoire utilisée par toute la machine.', 'Memory used by the entire machine.') },
+  { key: 'gpu', label: t('Puce graphique', 'GPU'), unit: (v) => `${formatPercent(v)}`, help: t('Occupation de toute la carte, tous programmes confondus (Intel, AMD ; inconnue pour NVIDIA).', 'Total GPU utilization across all programs (Intel, AMD; unknown for NVIDIA).') },
+  { key: 'kbps', label: t('Débit des caméras', 'Camera bitrate'), unit: (v) => formatBitrate(v), help: t('Ce que les caméras envoient, tous flux confondus : à peu près ce qui s’écrit sur le disque.', 'Total incoming bitrate across all camera streams—roughly what is written to disk.') },
 ]
 
 /** Mean over the period and highest peak, with its time. */
@@ -308,13 +308,13 @@ function CameraTable({ view, server, series, name }: { view: UsageView; server: 
               <td className="p-2 text-fg">{shared.cpu == null ? '—' : formatPercent(shared.cpu)}</td>
               <td className="p-2 text-fg">{shared.mem == null ? '—' : formatBytes(shared.mem)}</td>
               <td className="p-2 text-muted">—</td>
-              <td className="p-2 text-muted">{t('comprise dans le processeur', 'included in the processor')}</td>
+              <td className="p-2 text-muted">{t('comprise dans le processeur', 'included in CPU')}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p className="text-xs text-muted">
-        {t('Processeur en % d’un cœur : les FFmpeg de la caméra (détection, conversion du direct, webcam USB) et son fil d’enregistrement. La réception RTSP et l’IA tournent dans le fond commun de RustNVR ; le temps de l’IA est donné à part, par caméra.', 'Processor in % of one core: the camera’s FFmpeg (detection, live conversion, USB webcam) and its recording thread. RTSP reception and AI run in RustNVR’s shared pool; AI time is given apart, per camera.')}
+        {t('Processeur en % d’un cœur : les FFmpeg de la caméra (détection, conversion du direct, webcam USB) et son fil d’enregistrement. La réception RTSP et l’IA tournent dans le fond commun de RustNVR ; le temps de l’IA est donné à part, par caméra.', 'CPU as % of one core: the camera\'s FFmpeg processes (detection, live transcoding, USB webcam) and its recording thread. RTSP reception and AI run in RustNVR\'s shared pool; AI time is reported separately per camera.')}
       </p>
     </div>
   )

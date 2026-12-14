@@ -15,7 +15,7 @@ function DemoBanner() {
   return (
     <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-bg-2">
       <FlaskConical className="size-4" aria-hidden />
-      {t("DÉMO — caméras, images et événements fictifs : rien n'est enregistré ni envoyé.", 'DEMO — fictional cameras, pictures and events: nothing is saved or sent.')}
+      {t("DÉMO — caméras, images et événements fictifs : rien n'est enregistré ni envoyé.", 'DEMO — simulated cameras, images, and events: nothing is saved or sent.')}
       <a className="underline underline-offset-2" href="https://github.com/Guiyomee/RustNVR" target="_blank" rel="noreferrer">
         {t('Installer RustNVR', 'Install RustNVR')}
       </a>
@@ -54,7 +54,7 @@ function PausedBanner() {
   return (
     <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warn/40 bg-warn/10 px-4 py-1.5 text-center text-xs text-warn">
       <CirclePause className="size-4 shrink-0" aria-hidden />
-      {t('Détection de mouvement en pause sur toutes les caméras : pas d’événements, et rien n’est enregistré par les caméras « sur mouvement ».', 'Motion detection paused on every camera: no events, and cameras recording « on motion » record nothing.')}
+      {t('Détection de mouvement en pause sur toutes les caméras : pas d’événements, et rien n’est enregistré par les caméras « sur mouvement ».', 'Motion detection paused on all cameras: no events, and cameras set to "on motion" will not record.')}
       {readOnly ? (
         <span>{t('Un administrateur peut la reprendre.', 'An administrator can resume it.')}</span>
       ) : (
@@ -85,7 +85,7 @@ function RestartBanner() {
     <div role="alert" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-accent/40 bg-accent/10 px-4 py-1.5 text-center text-xs text-accent">
       <RefreshCw className="size-4 shrink-0" aria-hidden />
       {t("Une nouvelle version de RustNVR est installée : redémarrez le serveur pour l'utiliser (Ctrl+C puis", "A new version of RustNVR is installed: restart the server to use it (Ctrl+C then")}
-      <code className="font-mono">rustnvr run -c config.toml</code>{t(', ou ', ', or ')}<code className="font-mono">systemctl restart rustnvr</code>{t("). D'ici là, certaines fonctions de l'interface peuvent échouer.", "). Until then, some functions of the interface may fail.")}
+      <code className="font-mono">rustnvr run -c config.toml</code>{t(', ou ', ', or ')}<code className="font-mono">systemctl restart rustnvr</code>{t("). D'ici là, certaines fonctions de l'interface peuvent échouer.", '). Until then, some features in the interface may fail.')}
     </div>
   )
 }

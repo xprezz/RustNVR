@@ -594,7 +594,7 @@ impl ApiState {
         tracing::warn!(what, %reason, "conversion on the graphics card failed: redone on the processor");
         let mut hw = self.hw.write().unwrap_or_else(|e| e.into_inner());
         hw.0.detail = Some(format!(
-            "dernière conversion refaite sur le processeur ({what}) : {reason}"
+            "last conversion retried on CPU ({what}): {reason}"
         ));
     }
 

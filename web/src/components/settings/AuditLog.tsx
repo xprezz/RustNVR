@@ -38,8 +38,8 @@ const ACTIONS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PUT \/mqtt$/, () => t('Réglages MQTT modifiés', 'MQTT settings changed')],
   [/^PUT \/ai$/, () => t("Réglages de l'IA modifiés", 'AI settings changed')],
   [/^POST \/ai\/models\/(.+)$/, (m) => t(`Téléchargement du modèle IA ${m[1]}`, `AI model ${m[1]} downloaded`)],
-  [/^POST \/ai\/replay$/, () => t("Rejeu de l'IA sur des images gardées", 'AI replayed on kept pictures')],
-  [/^DELETE \/ai\/captures\/([^/]+)\/(.+)$/, (m) => t(`Images gardées supprimées (${m[1]}, ${m[2]})`, `Kept pictures deleted (${m[1]}, ${m[2]})`)],
+  [/^POST \/ai\/replay$/, () => t("Rejeu de l'IA sur des images gardées", 'AI replayed on saved images')],
+  [/^DELETE \/ai\/captures\/([^/]+)\/(.+)$/, (m) => t(`Images gardées supprimées (${m[1]}, ${m[2]})`, `Saved images deleted (${m[1]}, ${m[2]})`)],
   [/^PUT \/webhooks$/, () => t('Webhooks modifiés', 'Webhooks changed')],
   [/^PUT \/updates$/, () => t('Recherche de mises à jour activée ou non', 'Update check turned on or off')],
   [/^PUT \/detection\/pause$/, () => t('Détection mise en pause ou reprise', 'Detection paused or resumed')],
@@ -102,7 +102,7 @@ export function AuditLog() {
         <p className="text-xs text-muted">
           {t(
             'Connexions (refusées aussi) et tout ce qui modifie quelque chose : réglages, caméras, comptes, exports. Les consultations ne sont pas notées. Gardé 180 jours.',
-            'Sign-ins (refused ones too) and everything that changes something: settings, cameras, accounts, exports. Views are not recorded. Kept 180 days.',
+            'Sign-ins (including failed attempts) and all changes: settings, cameras, accounts, exports. Read-only views are not logged. Kept for 180 days.',
           )}
         </p>
         <Button size="sm" icon={<RefreshCw className="size-3.5" />} disabledReason={busy ? t('Chargement…', 'Loading…') : null} onClick={() => void load(null)}>

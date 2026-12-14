@@ -98,7 +98,7 @@ export function LineEditor({ background, lines, onChange, objects = [], disabled
       </div>
       <div className="space-y-3 text-sm">
         {lines.length === 0 ? (
-          <p className="text-xs text-muted">{t('Aucune ligne. Cliquez deux points sur l’image (portail, porte, allée) : chaque passage de ce qui bouge par-dessus sera compté. Tracez-la en travers du passage, vers le milieu de l’image, là où passe le milieu du corps : près du bord, ce qui bouge sort de l’image avant de la franchir.', 'No line. Click two points on the picture (gate, door, path): each crossing of what moves over it will be counted. Draw it across the way, towards the middle of the picture, where the middle of the body passes: near the edge, what moves leaves the picture before crossing it.')}</p>
+          <p className="text-xs text-muted">{t('Aucune ligne. Cliquez deux points sur l’image (portail, porte, allée) : chaque passage de ce qui bouge par-dessus sera compté. Tracez-la en travers du passage, vers le milieu de l’image, là où passe le milieu du corps : près du bord, ce qui bouge sort de l’image avant de la franchir.', 'No line yet. Click two points on the image (gate, door, path) to count each time a moving object crosses it. Draw it across the path near the middle of the image, where the center of the body passes—near the edge, objects leave the frame before crossing.')}</p>
         ) : (
           lines.map((l, i) => (
             <div key={i} className="space-y-1.5">
@@ -139,9 +139,9 @@ export function LineEditor({ background, lines, onChange, objects = [], disabled
                   onChange={(e) => set(i, { presence: e.target.checked, direction: e.target.checked ? 'both' : l.direction })}
                 />
                 <span>
-                  {t('Compter les présences', 'Count who is inside')}
+                  {t('Compter les présences', 'Count occupancy')}
                   <span className="block text-muted">
-                    {t('La flèche indique l’entrée : entrées − sorties depuis minuit (ou la remise à zéro). Visible dans Événements → Activité et Home Assistant (« Présents »).', 'The arrow shows the way in: entries − exits since midnight (or the reset). Shown in Events → Activity and Home Assistant (« Present »).')}
+                    {t('La flèche indique l’entrée : entrées − sorties depuis minuit (ou la remise à zéro). Visible dans Événements → Activité et Home Assistant (« Présents »).', 'The arrow points inward: entries − exits since midnight (or last reset). Shown in Events → Activity and Home Assistant ("Present").')}
                   </span>
                 </span>
               </label>
@@ -170,10 +170,10 @@ export function LineEditor({ background, lines, onChange, objects = [], disabled
                   </div>
                   <span className={`block text-xs ${(l.objects ?? []).length > 0 && objects.length === 0 ? 'text-warn' : 'text-muted'}`}>
                     {(l.objects ?? []).length === 0
-                      ? t('Aucun coché : tout ce qui bouge compte.', 'None ticked: anything moving counts.')
+                      ? t('Aucun coché : tout ce qui bouge compte.', 'None selected: any motion counts.')
                       : objects.length === 0
-                        ? t('Reconnaissance d’objets arrêtée : tout ce qui bouge compte en attendant.', 'Object recognition off: anything moving counts meanwhile.')
-                        : t('Une image est analysée à chaque passage : il ne compte (et ne notifie) que si l’un de ces objets est sur la ligne.', 'A picture is analysed at each crossing: it counts (and notifies) only when one of these objects is at the line.')}
+                        ? t('Reconnaissance d’objets arrêtée : tout ce qui bouge compte en attendant.', 'Object recognition is off: any motion counts in the meantime.')
+                        : t('Une image est analysée à chaque passage : il ne compte (et ne notifie) que si l’un de ces objets est sur la ligne.', 'A frame is analyzed at each crossing: it counts (and notifies) only if one of these objects is on the line.')}
                   </span>
                 </div>
               )}
@@ -181,7 +181,7 @@ export function LineEditor({ background, lines, onChange, objects = [], disabled
           ))
         )}
         <p className="text-xs text-muted">
-          {t('Compte le passage du centre de ce qui bouge au-dessus de la ligne (5 images par seconde, sans IA) ; nécessite la détection activée. Fiable pour une personne ou un véhicule à la fois (portail, porte) ; plusieurs mouvements simultanés se confondent. Compteurs : Événements → Activité, et MQTT. Notifications : cloche (passages vérifiés par l’IA) et Paramètres → Webhooks (« Passage de ligne »).', 'Counts when the centre of what moves passes over the line (5 pictures per second, no AI); needs detection on. Reliable for one person or vehicle at a time (gate, door); several simultaneous movements get mixed up. Counters: Events → Activity, and MQTT. Notifications: bell (crossings checked by the AI) and Settings → Webhooks (« Line crossing »).')}
+          {t('Compte le passage du centre de ce qui bouge au-dessus de la ligne (5 images par seconde, sans IA) ; nécessite la détection activée. Fiable pour une personne ou un véhicule à la fois (portail, porte) ; plusieurs mouvements simultanés se confondent. Compteurs : Événements → Activité, et MQTT. Notifications : cloche (passages vérifiés par l’IA) et Paramètres → Webhooks (« Passage de ligne »).', 'Counts when the center of a moving object crosses the line (5 frames per second, no AI); requires motion detection enabled. Reliable for one person or vehicle at a time (gate, door); multiple simultaneous movements can merge. Counters: Events → Activity and MQTT. Notifications: bell icon (AI-verified crossings) and Settings → Webhooks ("Line crossing").')}
         </p>
       </div>
     </div>

@@ -706,10 +706,7 @@ pub(crate) async fn require_auth(
         return ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
             "too_many_attempts",
-            format!(
-                "trop de tentatives : réessayez dans {} min",
-                wait.div_ceil(60)
-            ),
+            format!("too many attempts: try again in {} min", wait.div_ceil(60)),
         )
         .into_response();
     }
@@ -756,28 +753,24 @@ pub(crate) async fn require_auth(
         ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "un jeton d'API ne peut pas gérer les comptes, les mots de passe ni les jetons",
+            "an API token cannot manage accounts, passwords, or tokens",
         )
         .into_response()
     } else if principal.read_only && !viewer_may(&method, &path) {
-        ApiError::new(
-            StatusCode::FORBIDDEN,
-            "forbidden",
-            "jeton d'API en lecture seule",
-        )
-        .into_response()
+        ApiError::new(StatusCode::FORBIDDEN, "forbidden", "read-only API token")
+            .into_response()
     } else if !principal.admin() && !viewer_may(&method, &path) {
         ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "ce compte ne peut que consulter (rôle lecteur)",
+            "this account has read-only access (viewer role)",
         )
         .into_response()
     } else if !principal.admin() && admin_only_read(&path) {
         ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "ces réglages sont réservés aux administrateurs",
+            "these settings are restricted to administrators",
         )
         .into_response()
     } else if let Some(camera) = path_camera(&path)
@@ -922,10 +915,7 @@ pub(crate) async fn login(
         return Err(ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
             "too_many_attempts",
-            format!(
-                "trop de tentatives : réessayez dans {} min",
-                wait.div_ceil(60)
-            ),
+            format!("too many attempts: try again in {} min", wait.div_ceil(60)),
         ));
     }
     let secret = db
@@ -951,7 +941,7 @@ pub(crate) async fn login(
         return Err(ApiError::new(
             StatusCode::UNAUTHORIZED,
             "bad_credentials",
-            "identifiant ou mot de passe incorrect",
+            "incorrect username or password",
         ));
     };
     if let Some(secret) = db
@@ -964,7 +954,7 @@ pub(crate) async fn login(
             return Err(ApiError::new(
                 StatusCode::UNAUTHORIZED,
                 "totp_required",
-                "code de vérification requis",
+                "verification code required",
             ));
         };
         if !second_step(db, &input.username, &secret, code).await? {
@@ -976,7 +966,7 @@ pub(crate) async fn login(
             return Err(ApiError::new(
                 StatusCode::UNAUTHORIZED,
                 "bad_code",
-                "code incorrect ou déjà utilisé",
+                "invalid or already used code",
             ));
         }
     }
@@ -1022,7 +1012,7 @@ pub(crate) async fn logout(State(state): State<Arc<ApiState>>, headers: HeaderMa
 fn check_new_password(password: &str) -> Result<(), ApiError> {
     if password.chars().count() < MIN_PASSWORD {
         return Err(ApiError::bad_request(format!(
-            "le mot de passe doit faire au moins {MIN_PASSWORD} caractères"
+            "password must be at least {MIN_PASSWORD} characters"
         )));
     }
     Ok(())
@@ -1038,7 +1028,7 @@ fn check_username(name: &str) -> Result<(), ApiError> {
         Ok(())
     } else {
         Err(ApiError::bad_request(
-            "identifiant : 1 à 64 caractères parmi a-z, 0-9, . _ - @",
+            "username: 1 to 64 characters from a-z, 0-9, . _ - @",
         ))
     }
 }
@@ -1069,7 +1059,7 @@ pub(crate) async fn setup(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "conflict",
-            "un compte existe déjà",
+            "an account already exists",
         ));
     }
     // With configuration credentials, only their owner may create accounts.
@@ -1091,7 +1081,7 @@ pub(crate) async fn setup(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "conflict",
-            "identifiant déjà utilisé",
+            "username already in use",
         ));
     }
     state.set_has_users(true);
@@ -1122,19 +1112,19 @@ pub(crate) async fn change_password(
         .ok_or_else(|| ApiError::unavailable("accounts need the database"))?;
     let username = principal
         .and_then(|p| p.0.username)
-        .ok_or_else(|| ApiError::bad_request("aucun compte connecté"))?;
+        .ok_or_else(|| ApiError::bad_request("no signed-in account"))?;
     let (stored, _) = db
         .user_secret(&username)
         .await
         .map_err(|e| ApiError::unavailable(e.to_string()))?
-        .ok_or_else(|| ApiError::bad_request("ce compte n'existe pas dans la base"))?;
+        .ok_or_else(|| ApiError::bad_request("account does not exist in database"))?;
     let current = input.current;
     let ok = check_password(stored, current).await;
     if !ok {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "mot de passe actuel incorrect",
+            "incorrect current password",
         ));
     }
     check_new_password(&input.new)?;
@@ -1170,7 +1160,7 @@ pub(crate) async fn users(
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "la liste des comptes est réservée aux administrateurs",
+            "the account list is restricted to administrators",
         ));
     }
     let db = state
@@ -1229,7 +1219,7 @@ fn check_cameras(
     list.dedup();
     if let Some(unknown) = list.iter().find(|id| state.camera(id).is_none()) {
         return Err(ApiError::bad_request(format!(
-            "caméra inconnue : {unknown:?}"
+            "unknown camera: {unknown:?}"
         )));
     }
     Ok(Some(list))
@@ -1240,7 +1230,7 @@ fn parse_role(role: Option<&str>) -> Result<Option<&'static str>, ApiError> {
         None => Ok(None),
         Some("admin") => Ok(Some("admin")),
         Some("viewer") => Ok(Some("viewer")),
-        Some(_) => Err(ApiError::bad_request("rôle : admin ou viewer")),
+        Some(_) => Err(ApiError::bad_request("role must be admin or viewer")),
     }
 }
 
@@ -1271,7 +1261,7 @@ pub(crate) async fn create_user(
     check_username(&username)?;
     let password = input
         .password
-        .ok_or_else(|| ApiError::bad_request("mot de passe obligatoire"))?;
+        .ok_or_else(|| ApiError::bad_request("password is required"))?;
     check_new_password(&password)?;
     let role = parse_role(input.role.as_deref())?.unwrap_or("viewer");
     let cameras = check_cameras(&state, input.cameras.flatten())?;
@@ -1284,7 +1274,7 @@ pub(crate) async fn create_user(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "conflict",
-            "identifiant déjà utilisé",
+            "username already in use",
         ));
     }
     if cameras.is_some() {
@@ -1317,12 +1307,12 @@ pub(crate) async fn update_user(
             .user_secret(&name)
             .await
             .map_err(|e| ApiError::unavailable(e.to_string()))?
-            .ok_or_else(|| ApiError::not_found(format!("aucun compte {name:?}")))?;
+            .ok_or_else(|| ApiError::not_found(format!("no account {name:?}")))?;
         if current == "admin" && admins(&state).await? <= 1 {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "conflict",
-                "il faut garder au moins un administrateur",
+                "at least one administrator must remain",
             ));
         }
     }
@@ -1338,7 +1328,7 @@ pub(crate) async fn update_user(
         .await
         .map_err(|e| ApiError::unavailable(e.to_string()))?
     {
-        return Err(ApiError::not_found(format!("aucun compte {name:?}")));
+        return Err(ApiError::not_found(format!("no account {name:?}")));
     }
     // Read at every request: in effect at once, without logging out.
     if let Some(cameras) = &cameras {
@@ -1367,12 +1357,12 @@ pub(crate) async fn delete_user(
         .user_secret(&name)
         .await
         .map_err(|e| ApiError::unavailable(e.to_string()))?
-        .ok_or_else(|| ApiError::not_found(format!("aucun compte {name:?}")))?;
+        .ok_or_else(|| ApiError::not_found(format!("no account {name:?}")))?;
     if role == "admin" && admins(&state).await? <= 1 {
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "conflict",
-            "il faut garder au moins un administrateur",
+            "at least one administrator must remain",
         ));
     }
     db.delete_user(&name)
@@ -1419,7 +1409,7 @@ pub(crate) async fn audit(
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "le journal d'activité est réservé aux administrateurs",
+            "the activity log is restricted to administrators",
         ));
     }
     let db = state

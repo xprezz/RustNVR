@@ -274,7 +274,7 @@ function RetentionEditor({ dest, onSaved, disabledReason }: { dest: Destination;
         </label>
         <label className="text-xs text-muted" title={t("Si l'espace libre passe en dessous, les vidéos les plus anciennes sont supprimées (vérifié chaque minute).", "If free space drops below it, the oldest videos are deleted (checked every minute).")}>
           {t('Espace libre min. (Go)', 'Min. free space (GB)')}
-          <input className={`${inputCls.replace('w-full', 'w-32')} mt-1`} inputMode="numeric" placeholder="aucun" value={free} disabled={disabledReason !== null} onChange={(e) => setFree(e.target.value)} />
+          <input className={`${inputCls.replace('w-full', 'w-32')} mt-1`} inputMode="numeric" placeholder={t('aucun', 'none')} value={free} disabled={disabledReason !== null} onChange={(e) => setFree(e.target.value)} />
         </label>
         <Button
           size="sm"
@@ -402,7 +402,7 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
   const problems = [
     !f.name.trim() && t('Le nom est obligatoire.', 'The name is required.'),
     !editing && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(f.id) && t("L'identifiant doit utiliser a-z, 0-9, - et _.", "The identifier must use a-z, 0-9, - and _."),
-    !editing && f.id === 'local' && t("L'identifiant « local » est réservé.", "The « local » identifier is reserved."),
+    !editing && f.id === 'local' && t("L'identifiant « local » est réservé.", 'The "local" identifier is reserved.'),
     (f.kind === 'nas' ? !isAbsolutePath(f.path) : f.path.trim() !== '' && !isAbsolutePath(f.path)) &&
       t('Le chemin doit être absolu (ex. /mnt/nas ou D:\\RustNVR).', 'The path must be absolute (e.g. /mnt/nas or D:\\RustNVR).'),
     f.kind === 's3' && (!f.bucket.trim() || !f.accessKey.trim()) && t('Bucket et identifiant de clé obligatoires.', 'Bucket and key identifier are required.'),
@@ -620,7 +620,7 @@ function DestinationForm({ open, dest, onClose, onSaved }: { open: boolean; dest
             <span>
               {t('Partage réseau monté obligatoire (NAS)', 'Mounted network share required (NAS)')}
               <span className="block text-xs text-muted">
-                {t("Recommandé : RustNVR refuse d'écrire si le dossier se trouve sur le disque système, ce qui arrive quand le partage est démonté. Décochez pour un second disque local.", "Recommended: RustNVR refuses to write if the folder is on the system disk, which happens when the share is unmounted. Untick for a second local disk.")}
+                {t("Recommandé : RustNVR refuse d'écrire si le dossier se trouve sur le disque système, ce qui arrive quand le partage est démonté. Décochez pour un second disque local.", 'Recommended: RustNVR refuses to write if the folder is on the system disk, which happens when the share is unmounted. Uncheck for a second local disk.')}
               </span>
             </span>
           </label>
@@ -705,7 +705,7 @@ export function StorageSettings() {
   return (
     <div className="space-y-3 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">{t("Chaque caméra choisit ses lieux d'enregistrement dans sa fiche (Caméras → Modifier). Le point « par défaut » est proposé pour les nouvelles caméras et utilisé quand on active l'enregistrement sans en choisir.", "Each camera chooses where it records in its settings (Cameras → Edit). The « default » destination is offered for new cameras and used when recording is turned on without choosing one.")}</p>
+        <p className="text-sm text-muted">{t("Chaque caméra choisit ses lieux d'enregistrement dans sa fiche (Caméras → Modifier). Le point « par défaut » est proposé pour les nouvelles caméras et utilisé quand on active l'enregistrement sans en choisir.", 'Each camera chooses where it records in its settings (Cameras → Edit). The "default" destination is preselected for new cameras and used when recording is enabled without choosing one.')}</p>
         <Button variant="primary" size="sm" icon={<Plus className="size-4" />} disabledReason={reason} onClick={() => setForm({ open: true, dest: null })}>
           {t('Ajouter un point de stockage', 'Add a storage destination')}
         </Button>
@@ -748,7 +748,7 @@ export function StorageSettings() {
                     </Button>
                   )}
                   <p className="text-xs text-muted">
-                    {t('Caméras : ', 'Cameras: ')}{d.used_by.length === 0 ? 'aucune' : d.used_by.map((id) => names.get(id) ?? id).join(', ')}
+                    {t('Caméras : ', 'Cameras: ')}{d.used_by.length === 0 ? t('aucune', 'none') : d.used_by.map((id) => names.get(id) ?? id).join(', ')}
                   </p>
                 </div>
               </div>

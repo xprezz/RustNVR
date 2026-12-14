@@ -102,8 +102,8 @@ async fn formats(ffmpeg: &str, device: &str) -> Result<Vec<VideoFormat>, String>
         .output();
     let out = tokio::time::timeout(LIST_TIMEOUT, run)
         .await
-        .map_err(|_| "FFmpeg ne répond pas".to_owned())?
-        .map_err(|e| format!("FFmpeg ne démarre pas : {e}"))?;
+        .map_err(|_| "FFmpeg did not respond".to_owned())?
+        .map_err(|e| format!("FFmpeg failed to start: {e}"))?;
     // FFmpeg lists, then stops on purpose ("Immediate exit requested").
     let text = String::from_utf8_lossy(&out.stderr);
     let found = parse_formats(&text);

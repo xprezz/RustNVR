@@ -66,7 +66,7 @@ fn database(state: &ApiState) -> Result<&Database, ApiError> {
     state
         .database
         .get()
-        .ok_or_else(|| ApiError::unavailable("base de données indisponible : pas de signets"))
+        .ok_or_else(|| ApiError::unavailable("database unavailable: bookmarks disabled"))
 }
 
 fn internal(e: impl std::fmt::Display) -> ApiError {
@@ -81,7 +81,7 @@ pub(crate) async fn list(
     Query(q): Query<ListQuery>,
 ) -> Result<Json<Vec<BookmarkDto>>, ApiError> {
     if q.to <= q.from || q.to - q.from > MAX_PERIOD_MS {
-        return Err(ApiError::bad_request("période invalide (31 jours au plus)"));
+        return Err(ApiError::bad_request("invalid period (at most 31 days)"));
     }
     let list = database(&state)?
         .bookmarks(q.from, q.to, q.camera.as_deref(), MAX_LIST)
@@ -105,19 +105,19 @@ pub(crate) async fn add(
         || !crate::auth::sees(principal.as_ref(), &input.camera)
     {
         return Err(ApiError::not_found(format!(
-            "aucune caméra {:?}",
+            "no camera {:?}",
             input.camera
         )));
     }
     let note = input.note.trim();
     if note.is_empty() || note.chars().count() > MAX_NOTE {
         return Err(ApiError::bad_request(
-            "la note doit avoir de 1 à 200 caractères",
+            "note must be between 1 and 200 characters",
         ));
     }
     let now = unix_ms(std::time::SystemTime::now());
     if input.at_ms <= 0 || input.at_ms > now + 60_000 {
-        return Err(ApiError::bad_request("moment invalide"));
+        return Err(ApiError::bad_request("invalid timestamp"));
     }
     let author = principal.as_ref().and_then(|p| p.username.clone());
     let b = database(&state)?
@@ -134,7 +134,7 @@ pub(crate) async fn remove(
     Path(id): Path<i64>,
 ) -> Result<StatusCode, ApiError> {
     let db = database(&state)?;
-    let missing = || ApiError::not_found(format!("aucun signet {id}"));
+    let missing = || ApiError::not_found(format!("no bookmark {id}"));
     let b = db
         .bookmark(id)
         .await
